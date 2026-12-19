@@ -5,6 +5,7 @@ import styles from './Parametres.module.css'
 import CompteSecurite from '../components/CompteSecurite.jsx'
 import LogoSociete from '../components/LogoSociete.jsx'
 import SocietesLiees from '../components/SocietesLiees.jsx'
+import ApparenceDocuments from '../components/ApparenceDocuments.jsx'
 import { API_BASE, utilisateursAPI, authAPI, setRole, LIBELLE_ROLE, formatErreurAPI, estAdmin } from '../services/api.js'
 import { normaliserIceSaisie, normaliserIfSaisie, normaliserTpSaisie } from '../utils/formUtils.js'
 import { notifier } from '../services/notifications.js'
@@ -668,6 +669,7 @@ export default function Parametres() {
         <div className={styles.onglets}>
           {[
             { id: 'societe',  label: 'Fiche société',   icon: 'ti-building' },
+            { id: 'documents', label: 'Apparence des documents', icon: 'ti-palette' },
             { id: 'modules',  label: 'Modules',          icon: 'ti-puzzle'   },
             { id: 'fiscalite',label: 'Fiscalité',        icon: 'ti-receipt'  },
             { id: 'banques',  label: 'Comptes bancaires', icon: 'ti-building-bank' },
@@ -685,6 +687,7 @@ export default function Parametres() {
         </div>
 
         {onglet === 'liaisons' && <SocietesLiees societeId={societe?.id} />}
+        {onglet === 'documents' && <ApparenceDocuments />}
         {/* ── FICHE SOCIÉTÉ ── */}
         {onglet === 'societe' && (
           <div className={styles.card}>

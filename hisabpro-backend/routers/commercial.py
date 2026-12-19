@@ -2720,7 +2720,7 @@ def generer_pdf_devis(
     """PDF FACT.9 du devis : identité légale, détail TVA et conditions de validité."""
     from fastapi.responses import Response
     from datetime import timedelta
-    from pdf_generator import generer_document
+    from services.apparence_documents_service import generer_document_societe  # lot 983
     from services.document_pdf_service import tiers_infos, societe_pour_document, resume_tva_depuis_lignes, mentions_tva_depuis_lignes
 
     devis = db.query(models.Devis).options(joinedload(models.Devis.lignes)) \
@@ -2744,7 +2744,7 @@ def generer_pdf_devis(
     expiration = devis.date + timedelta(days=validite) if devis.date else None
     meta = [("Validité", f"{validite} jours" + (f" - jusqu'au {expiration:%d/%m/%Y}" if expiration else ""))]
     if devis.reference: meta.append(("Référence", devis.reference))
-    pdf_bytes = generer_document(
+    pdf_bytes = generer_document_societe(db, current_user["societe_id"])(
         societe_pour_document(societe, devis), titre="DEVIS", numero=devis.numero, date_doc=devis.date,
         tiers=devis.tiers, tiers_infos=tiers_infos(db, models, current_user["societe_id"], devis), label_tiers="CLIENT",
         meta=meta, lignes=lignes_pdf, colonnes="prix",
@@ -2765,7 +2765,7 @@ def generer_pdf_bc(
 ):
     """PDF FACT.9 d'un bon de commande client ou fournisseur."""
     from fastapi.responses import Response
-    from pdf_generator import generer_document
+    from services.apparence_documents_service import generer_document_societe  # lot 983
     from services.document_pdf_service import tiers_infos, societe_pour_document, resume_tva_depuis_lignes, mentions_tva_depuis_lignes
 
     bc = db.query(models.BonCommande).options(joinedload(models.BonCommande.lignes)) \
@@ -2791,7 +2791,7 @@ def generer_pdf_bc(
         if dnum: meta.append(("Devis d'origine", dnum))
     total_ttc = total_ht + total_tva
     titre = "BON DE COMMANDE CLIENT" if est_vente else "BON DE COMMANDE FOURNISSEUR"
-    pdf_bytes = generer_document(
+    pdf_bytes = generer_document_societe(db, current_user["societe_id"])(
         societe_pour_document(societe, bc), titre=titre, numero=bc.numero, date_doc=bc.date, tiers=bc.tiers,
         tiers_infos=tiers_infos(db, models, current_user["societe_id"], bc),
         label_tiers="CLIENT" if est_vente else "FOURNISSEUR", meta=meta,
@@ -2806,7 +2806,7 @@ def generer_pdf_bc(
 
 
 def _generer_pdf_bl_br_document(bl, societe, db, societe_id: int, *, exemplaires: int = 2):
-    from pdf_generator import generer_document
+    from services.apparence_documents_service import generer_document_societe  # lot 983
     from services.document_pdf_service import tiers_infos, societe_pour_document
 
     est_vente = bl.type != "achat"
@@ -2834,7 +2834,7 @@ def _generer_pdf_bl_br_document(bl, societe, db, societe_id: int, *, exemplaires
         titre = "BON DE RÉCEPTION"; labels=("Qté commandée", "Qté reçue")
         signatures=("Réceptionné par", "Livreur / fournisseur")
         label_tiers="FOURNISSEUR"
-    return generer_document(
+    return generer_document_societe(db, societe_id)(
         societe_pour_document(societe, bl), titre=titre, numero=bl.numero, date_doc=bl.date, tiers=bl.tiers,
         tiers_infos=tiers_infos(db, models, societe_id, bl), label_tiers=label_tiers,
         meta=meta, lignes=lignes_pdf, colonnes="livraison", notes=(bl.notes_snapshot if getattr(bl, "societe_snapshot_json", None) else bl.notes), exemplaires=ex,

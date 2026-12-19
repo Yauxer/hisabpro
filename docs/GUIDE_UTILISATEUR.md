@@ -54,6 +54,7 @@ Les utilisateurs se gèrent dans **Paramètres → Utilisateurs**.
 | Onglet | À renseigner |
 |---|---|
 | **Fiche société** | Raison sociale, forme juridique, IF, ICE, RC, patente, n° CNSS, adresse, logo (repris sur les PDF). |
+| **Apparence des documents** | Couleur principale (8 teintes proposées ou couleur libre), modèle de mise en page (*Classique*, *Bandeau* : en-tête dans un bandeau coloré, *Épuré* : filets de couleur sans aplats) et police (moderne ou classique) des factures, devis, bons et avoirs. *Aperçu PDF* montre le résultat avant d'enregistrer (administrateur). Seule l'apparence change, pas le contenu. |
 | **Modules** | Activer Facturation, Comptabilité, Paie / GRH selon vos besoins. |
 | **Fiscalité** | Régime de TVA (encaissement ou débit) et périodicité (mensuelle ou trimestrielle). |
 | **Comptes bancaires** | Chaque banque utilisée, pour que les règlements arrivent sur le bon compte. |

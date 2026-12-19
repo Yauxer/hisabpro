@@ -408,7 +408,7 @@ def generer_pdf_avoir(
 ):
     """PDF FACT.9 d'un avoir, avec facture d'origine et traitement TVA détaillé."""
     from fastapi.responses import Response
-    from pdf_generator import generer_document
+    from services.apparence_documents_service import generer_document_societe  # lot 983
     from services.document_pdf_service import (
         tiers_infos, societe_pour_document, resume_tva_depuis_ventilation, mentions_tva_depuis_lignes,
     )
@@ -464,7 +464,7 @@ def generer_pdf_avoir(
         statut = _type_value(avoir.statut).upper()
     else:
         statut = None
-    pdf_bytes = generer_document(
+    pdf_bytes = generer_document_societe(db, current_user["societe_id"])(
         societe_pour_document(societe, avoir),
         titre="AVOIR CLIENT" if _type_value(avoir.type) == "vente" else "AVOIR FOURNISSEUR",
         numero=avoir.numero, date_doc=avoir.date, tiers=avoir.tiers,

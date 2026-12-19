@@ -1770,7 +1770,7 @@ def generer_pdf_facture(
     montant en lettres, échéance, RIB."""
     from fastapi.responses import Response
     from datetime import timedelta
-    from pdf_generator import generer_document
+    from services.apparence_documents_service import generer_document_societe  # lot 983
     from services.document_pdf_service import tiers_infos, societe_pour_document, resume_tva_depuis_ventilation, mentions_tva_depuis_lignes, conditions_paiement
 
     facture = db.query(models.Facture).options(
@@ -1856,7 +1856,7 @@ def generer_pdf_facture(
     mentions_pdf = mentions_tva_depuis_lignes(lignes_pdf)
     if consigne_emballage > 0:
         mentions_pdf.append("Emballage consigné : montant hors base TVA, remboursable selon restitution.")
-    pdf_bytes = generer_document(
+    pdf_bytes = generer_document_societe(db, current_user["societe_id"])(
         societe_pdf,
         titre=("FACTURE PROFORMA" if est_proforma
                else ("FACTURE" if est_vente else "FACTURE D'ACHAT")),

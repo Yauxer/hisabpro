@@ -8,6 +8,7 @@ HisabPro.
 """
 from __future__ import annotations
 
+import contextvars
 import math
 import os
 from datetime import datetime
@@ -55,6 +56,85 @@ QUALIF_COURT = {
     "hors_champ": "Hors champ",
     "suspension": "Suspension",
 }
+
+# ── Apparence personnalisable (lot 983) ──────────────────────────────────────
+# Sans apparence (valeur par défaut), le rendu reste exactement celui d'avant.
+MODELES_DOCUMENTS = ("classique", "bandeau", "sobre")
+POLICES_DOCUMENTS = ("helvetica", "times")
+_THEME = contextvars.ContextVar("hisabpro_theme_pdf", default=None)
+_POLICES_TIMES = {"Helvetica": "Times-Roman", "Helvetica-Bold": "Times-Bold", "Helvetica-Oblique": "Times-Italic"}
+_STYLES_THEME = {}
+
+
+def normaliser_apparence(apparence):
+    """Valide une apparence ; None, ou les valeurs par défaut, donnent le rendu d'origine."""
+    if not apparence:
+        return None
+    couleur = str(apparence.get("couleur") or "").strip()
+    couleur = couleur.upper() if len(couleur) == 7 and couleur.startswith("#") and all(
+        ch in "0123456789abcdefABCDEF" for ch in couleur[1:]) else None
+    modele = apparence.get("modele") if apparence.get("modele") in MODELES_DOCUMENTS else "classique"
+    police = apparence.get("police") if apparence.get("police") in POLICES_DOCUMENTS else "helvetica"
+    if not couleur and modele == "classique" and police == "helvetica":
+        return None
+    return {"couleur": couleur, "modele": modele, "police": police}
+
+
+def _theme():
+    return _THEME.get() or {}
+
+
+def _f(nom):
+    return _POLICES_TIMES.get(nom, nom) if _theme().get("police") == "times" else nom
+
+
+def _melange(hexa, part_blanc):
+    c = colors.HexColor(hexa)
+    return colors.Color(c.red + (1 - c.red) * part_blanc, c.green + (1 - c.green) * part_blanc,
+                        c.blue + (1 - c.blue) * part_blanc)
+
+
+def _c(role):
+    couleur = _theme().get("couleur")
+    if not couleur:
+        return {"principale": FONCE, "accent": BLEU, "clair": BLEU_C, "clair_bord": colors.HexColor("#B7D7EF")}[role]
+    return {"principale": colors.HexColor(couleur), "accent": colors.HexColor(couleur),
+            "clair": _melange(couleur, .9), "clair_bord": _melange(couleur, .6)}[role]
+
+
+def _S(base, blanc=False):
+    t = _theme()
+    if not t:
+        return base
+    cle = (base.name, t["police"], t["couleur"], blanc)
+    style = _STYLES_THEME.get(cle)
+    if style is None:
+        options = {"fontName": _f(base.fontName)}
+        if blanc:
+            options["textColor"] = colors.white
+        elif base.name == "titre" and t["couleur"]:
+            options["textColor"] = colors.HexColor(t["couleur"])
+        style = _STYLES_THEME[cle] = ParagraphStyle(f"{base.name}_theme", parent=base, **options)
+    return style
+
+
+def _entete_tableau():
+    """Ligne d'en-tête du tableau des lignes selon le modèle."""
+    if _theme().get("modele") == "sobre":
+        return [("BACKGROUND", (0,0), (-1,0), colors.white), ("TEXTCOLOR", (0,0), (-1,0), _c("principale")),
+                ("LINEBELOW", (0,0), (-1,0), 1.2, _c("principale"))]
+    return [("BACKGROUND", (0,0), (-1,0), _c("principale")), ("TEXTCOLOR", (0,0), (-1,0), colors.white)]
+
+
+def _total_gras(i):
+    """Ligne de total (TTC, net à payer) selon le modèle."""
+    modele = _theme().get("modele")
+    if modele == "sobre":
+        return [("LINEABOVE", (0,i), (-1,i), 1, _c("principale"))]
+    if modele == "bandeau":
+        return [("BACKGROUND", (0,i), (-1,i), _c("clair")), ("LINEABOVE", (0,i), (-1,i), .9, _c("principale"))]
+    return [("BACKGROUND", (0,i), (-1,i), FOND), ("LINEABOVE", (0,i), (-1,i), .7, _c("principale"))]
+
 
 # ── Montant en lettres (français) ─────────────────────────────────────────────
 _UNITES = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf",
@@ -171,18 +251,18 @@ def _tiers_dict(tiers, tiers_infos=None):
 
 def _bloc_tiers(tiers, label):
     d = tiers
-    elems = [Paragraph(_txt(label), S_LABEL), Paragraph(f"<b>{_txt(d.get('nom') or '-')}</b>", S_SOC)]
+    elems = [Paragraph(_txt(label), _S(S_LABEL)), Paragraph(f"<b>{_txt(d.get('nom') or '-')}</b>", _S(S_SOC))]
     adresse = " ".join(x for x in [d.get("adresse"), d.get("ville")] if x)
-    if adresse: elems.append(Paragraph(_txt(adresse), S_GRIS))
+    if adresse: elems.append(Paragraph(_txt(adresse), _S(S_GRIS)))
     ids = []
     if d.get("ice"): ids.append(f"ICE : {d['ice']}")
     if d.get("if"): ids.append(f"IF : {d['if']}")
     if d.get("rc"): ids.append(f"RC : {d['rc']}")
-    if ids: elems.append(Paragraph(_txt(" | ".join(ids)), S_GRIS))
+    if ids: elems.append(Paragraph(_txt(" | ".join(ids)), _S(S_GRIS)))
     contacts = []
     if d.get("telephone"): contacts.append(f"Tél : {d['telephone']}")
     if d.get("email"): contacts.append(d["email"])
-    if contacts: elems.append(Paragraph(_txt(" | ".join(contacts)), S_GRIS))
+    if contacts: elems.append(Paragraph(_txt(" | ".join(contacts)), _S(S_GRIS)))
     return elems
 
 def _reduction_ligne(l):
@@ -204,15 +284,15 @@ def _resume_tva_table(resume_tva):
     data = [["Traitement TVA", "Base HT", "TVA"]]
     for r in resume_tva:
         data.append([
-            Paragraph(_txt(r.get("label") or "TVA"), S_CELL),
-            Paragraph(fmt_mad(r.get("base")), S_CELL_D),
-            Paragraph(fmt_mad(r.get("tva")), S_CELL_D),
+            Paragraph(_txt(r.get("label") or "TVA"), _S(S_CELL)),
+            Paragraph(fmt_mad(r.get("base")), _S(S_CELL_D)),
+            Paragraph(fmt_mad(r.get("tva")), _S(S_CELL_D)),
         ])
     t = Table(data, colWidths=[39 * mm, 23 * mm, 22 * mm], hAlign="LEFT", repeatRows=1)
     t.setStyle(TableStyle([
         ("BACKGROUND", (0,0), (-1,0), FOND),
         ("TEXTCOLOR", (0,0), (-1,0), GRIS),
-        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("FONTNAME", (0,0), (-1,0), _f("Helvetica-Bold")),
         ("FONTSIZE", (0,0), (-1,0), 7.2),
         ("ALIGN", (1,0), (-1,-1), "RIGHT"),
         ("GRID", (0,0), (-1,-1), .35, LIGNE),
@@ -231,14 +311,14 @@ def _echeancier_table(echeancier):
         data.append([
             str(e.get("ordre") or i),
             fmt_date(e.get("date_echeance")),
-            Paragraph(_txt(e.get("libelle") or f"Échéance {i}"), S_CELL),
-            Paragraph(f"{fmt_mad(e.get('montant'))} MAD", S_CELL_D),
+            Paragraph(_txt(e.get("libelle") or f"Échéance {i}"), _S(S_CELL)),
+            Paragraph(f"{fmt_mad(e.get('montant'))} MAD", _S(S_CELL_D)),
         ])
     t = Table(data, colWidths=[10*mm, 28*mm, 58*mm, 34*mm], hAlign="RIGHT", repeatRows=1)
     t.setStyle(TableStyle([
-        ("BACKGROUND", (0,0), (-1,0), BLEU_C),
-        ("TEXTCOLOR", (0,0), (-1,0), BLEU),
-        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"),
+        ("BACKGROUND", (0,0), (-1,0), _c("clair")),
+        ("TEXTCOLOR", (0,0), (-1,0), _c("accent")),
+        ("FONTNAME", (0,0), (-1,0), _f("Helvetica-Bold")),
         ("FONTSIZE", (0,0), (-1,0), 7.4),
         ("ALIGN", (0,0), (1,-1), "CENTER"),
         ("ALIGN", (3,0), (3,-1), "RIGHT"),
@@ -255,12 +335,28 @@ def generer_document(societe, *, titre, numero, date_doc, tiers, label_tiers,
                      exemplaires=None, tiers_infos=None, resume_tva=None,
                      echeancier=None, conditions=None, mentions=None,
                      signature_labels=None, libelles_livraison=None, statut=None,
-                     objet=None):
+                     objet=None, apparence=None):
     """Construit un document commercial A4 professionnel et retourne les bytes.
 
     API compatible avec l'ancien générateur ; FACT.9 ajoute identité détaillée du
     tiers, synthèse TVA, échéancier, conditions de paiement et signatures.
     """
+    jeton = _THEME.set(normaliser_apparence(apparence))
+    try:
+        return _generer_document(societe, titre=titre, numero=numero, date_doc=date_doc, tiers=tiers,
+            label_tiers=label_tiers, meta=meta, lignes=lignes, colonnes=colonnes, totaux=totaux,
+            mention_lettres=mention_lettres, rib=rib, notes=notes, exemplaire=exemplaire,
+            exemplaires=exemplaires, tiers_infos=tiers_infos, resume_tva=resume_tva, echeancier=echeancier,
+            conditions=conditions, mentions=mentions, signature_labels=signature_labels,
+            libelles_livraison=libelles_livraison, statut=statut, objet=objet)
+    finally:
+        _THEME.reset(jeton)
+
+
+def _generer_document(societe, *, titre, numero, date_doc, tiers, label_tiers, meta, lignes, colonnes,
+                      totaux, mention_lettres, rib, notes, exemplaire, exemplaires, tiers_infos,
+                      resume_tva, echeancier, conditions, mentions, signature_labels,
+                      libelles_livraison, statut, objet):
     buf = BytesIO()
     pied = _pied_de_page(societe)
     def on_page(canv, doc):
@@ -270,9 +366,9 @@ def generer_document(societe, *, titre, numero, date_doc, tiers, label_tiers,
         canv.line(15 * mm, y + 3 * mm, A4[0] - 15 * mm, y + 3 * mm)
         canv.setFillColor(GRIS)
         for i, ligne in enumerate(pied[:3]):
-            canv.setFont("Helvetica-Bold" if i == 0 else "Helvetica", 6.6)
+            canv.setFont(_f("Helvetica-Bold") if i == 0 else _f("Helvetica"), 6.6)
             canv.drawCentredString(A4[0] / 2, y - i * 3.3 * mm, str(ligne)[:180])
-        canv.setFont("Helvetica", 6.5)
+        canv.setFont(_f("Helvetica"), 6.5)
         canv.drawRightString(A4[0] - 15 * mm, 5.5 * mm, f"Page {doc.page}")
         canv.restoreState()
 
@@ -305,28 +401,35 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
 
     # En-tête société + document
     logo = _logo_flowable(societe)
-    soc_txt = [Paragraph(_txt(getattr(societe, "raison_sociale", "") if societe else ""), S_SOC)]
+    bandeau = _theme().get("modele") == "bandeau"
+    soc_txt = [Paragraph(_txt(getattr(societe, "raison_sociale", "") if societe else ""), _S(S_SOC, bandeau))]
     if societe:
         adr = " ".join(x for x in [getattr(societe, "adresse", None), getattr(societe, "ville", None)] if x)
-        if adr: soc_txt.append(Paragraph(_txt(adr), S_GRIS))
+        if adr: soc_txt.append(Paragraph(_txt(adr), _S(S_GRIS, bandeau)))
         contacts = " | ".join(x for x in [getattr(societe, "telephone", None), getattr(societe, "email", None)] if x)
-        if contacts: soc_txt.append(Paragraph(_txt(contacts), S_GRIS))
+        if contacts: soc_txt.append(Paragraph(_txt(contacts), _S(S_GRIS, bandeau)))
     gauche = Table([[logo if logo else "", soc_txt]], colWidths=[30*mm if logo else 0, 66*mm if logo else 96*mm]) if logo else soc_txt
     if logo:
         gauche.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 4)]))
 
-    droite = [Paragraph(_txt(titre), ParagraphStyle("docTitle", parent=S_TITRE, alignment=TA_RIGHT))]
-    droite.append(Paragraph(f"N° <b>{_txt(numero or '-')}</b>", ParagraphStyle("num", parent=S_NORMAL, alignment=TA_RIGHT, fontSize=10)))
+    droite = [Paragraph(_txt(titre), ParagraphStyle("docTitle", parent=_S(S_TITRE, bandeau), alignment=TA_RIGHT))]
+    droite.append(Paragraph(f"N° <b>{_txt(numero or '-')}</b>", ParagraphStyle("num", parent=_S(S_NORMAL, bandeau), alignment=TA_RIGHT, fontSize=10)))
     if statut:
-        droite.append(Paragraph(_txt(statut), ParagraphStyle("status", parent=S_EXEMPL, alignment=TA_RIGHT, textColor=BLEU)))
-    if exemplaire: droite.append(Paragraph(_txt(exemplaire), S_EXEMPL))
+        droite.append(Paragraph(_txt(statut), ParagraphStyle("status", parent=_S(S_EXEMPL, bandeau), alignment=TA_RIGHT, textColor=colors.white if bandeau else _c("accent"))))
+    if exemplaire: droite.append(Paragraph(_txt(exemplaire), _S(S_EXEMPL, bandeau)))
     entete = Table([[gauche, droite]], colWidths=[96*mm, 84*mm])
-    entete.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("ALIGN", (1,0), (1,0), "RIGHT"), ("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 0)]))
+    style_entete = [("VALIGN", (0,0), (-1,-1), "TOP"), ("ALIGN", (1,0), (1,0), "RIGHT"), ("LEFTPADDING", (0,0), (-1,-1), 0), ("RIGHTPADDING", (0,0), (-1,-1), 0)]
+    if bandeau:   # en-tête dans un bandeau de la couleur choisie
+        style_entete += [("BACKGROUND", (0,0), (-1,-1), _c("principale")), ("LEFTPADDING", (0,0), (-1,-1), 9),
+                         ("RIGHTPADDING", (0,0), (-1,-1), 9), ("TOPPADDING", (0,0), (-1,-1), 8), ("BOTTOMPADDING", (0,0), (-1,-1), 8)]
+    elif _theme().get("modele") == "sobre":
+        style_entete += [("LINEBELOW", (0,0), (-1,-1), 1.2, _c("principale")), ("BOTTOMPADDING", (0,0), (-1,-1), 6)]
+    entete.setStyle(TableStyle(style_entete))
     story += [entete, Spacer(1, 5*mm)]
 
     if objet:
-        story.append(Table([[Paragraph(f"<b>Objet :</b> {_txt(objet)}", S_NORMAL)]], colWidths=[180*mm], style=TableStyle([
-            ("BACKGROUND", (0,0), (-1,-1), BLEU_C), ("BOX", (0,0), (-1,-1), .4, colors.HexColor("#B7D7EF")),
+        story.append(Table([[Paragraph(f"<b>Objet :</b> {_txt(objet)}", _S(S_NORMAL))]], colWidths=[180*mm], style=TableStyle([
+            ("BACKGROUND", (0,0), (-1,-1), _c("clair")), ("BOX", (0,0), (-1,-1), .4, _c("clair_bord")),
             ("LEFTPADDING", (0,0), (-1,-1), 8), ("TOPPADDING", (0,0), (-1,-1), 6), ("BOTTOMPADDING", (0,0), (-1,-1), 6),
         ])))
         story.append(Spacer(1, 4*mm))
@@ -335,9 +438,9 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
     bloc_tiers = _bloc_tiers(tiers, label_tiers)
     bloc_meta = []
     for label, valeur in [("Date", fmt_date(date_doc))] + (meta or []):
-        bloc_meta.append(Paragraph(f"<font color='#667085' size='7.5'><b>{_txt(label)}</b></font>&nbsp;&nbsp;{_txt(valeur)}", ParagraphStyle("m", parent=S_NORMAL, alignment=TA_RIGHT)))
+        bloc_meta.append(Paragraph(f"<font color='#667085' size='7.5'><b>{_txt(label)}</b></font>&nbsp;&nbsp;{_txt(valeur)}", ParagraphStyle("m", parent=_S(S_NORMAL), alignment=TA_RIGHT)))
     t = Table([[bloc_tiers, bloc_meta]], colWidths=[102*mm, 78*mm])
-    t.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("BACKGROUND", (0,0), (0,0), FOND), ("BOX", (0,0), (-1,-1), .4, LIGNE), ("LEFTPADDING", (0,0), (-1,-1), 8), ("RIGHTPADDING", (0,0), (-1,-1), 8), ("TOPPADDING", (0,0), (-1,-1), 7), ("BOTTOMPADDING", (0,0), (-1,-1), 7)]))
+    t.setStyle(TableStyle([("VALIGN", (0,0), (-1,-1), "TOP"), ("BACKGROUND", (0,0), (0,0), colors.white if _theme().get("modele") == "sobre" else FOND), ("BOX", (0,0), (-1,-1), .4, LIGNE), ("LEFTPADDING", (0,0), (-1,-1), 8), ("RIGHTPADDING", (0,0), (-1,-1), 8), ("TOPPADDING", (0,0), (-1,-1), 7), ("BOTTOMPADDING", (0,0), (-1,-1), 7)]))
     story += [t, Spacer(1, 5*mm)]
 
     # Lignes
@@ -347,12 +450,12 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
         data = [headers]
         for l in (lignes or []):
             data.append([
-                Paragraph(_txt(l.get("description") or ""), S_CELL),
-                Paragraph(f"{float(l.get('quantite') or 0):g}", ParagraphStyle("c", parent=S_CELL, alignment=TA_CENTER)),
-                Paragraph(fmt_mad(l.get("prix_unitaire")), S_CELL_D),
-                Paragraph(_reduction_ligne(l), ParagraphStyle("red", parent=S_CELL, alignment=TA_CENTER, fontSize=7.2)),
-                Paragraph(_txt(_tva_ligne(l)), ParagraphStyle("tvac", parent=S_CELL, alignment=TA_CENTER, fontSize=7.3)),
-                Paragraph(fmt_mad(l.get("total_ht")), S_CELL_D),
+                Paragraph(_txt(l.get("description") or ""), _S(S_CELL)),
+                Paragraph(f"{float(l.get('quantite') or 0):g}", ParagraphStyle("c", parent=_S(S_CELL), alignment=TA_CENTER)),
+                Paragraph(fmt_mad(l.get("prix_unitaire")), _S(S_CELL_D)),
+                Paragraph(_reduction_ligne(l), ParagraphStyle("red", parent=_S(S_CELL), alignment=TA_CENTER, fontSize=7.2)),
+                Paragraph(_txt(_tva_ligne(l)), ParagraphStyle("tvac", parent=_S(S_CELL), alignment=TA_CENTER, fontSize=7.3)),
+                Paragraph(fmt_mad(l.get("total_ht")), _S(S_CELL_D)),
             ])
     else:
         l1, l2 = libelles_livraison or ("Qté prévue", "Qté livrée")
@@ -361,14 +464,14 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
         data = [headers]
         for l in (lignes or []):
             data.append([
-                Paragraph(_txt(l.get("description") or ""), S_CELL),
-                Paragraph(f"{float(l.get('quantite_prevue') or 0):g}", ParagraphStyle("lc1", parent=S_CELL, alignment=TA_CENTER)),
-                Paragraph(f"{float(l.get('quantite_livree') or 0):g}", ParagraphStyle("lc2", parent=S_CELL, alignment=TA_CENTER)),
+                Paragraph(_txt(l.get("description") or ""), _S(S_CELL)),
+                Paragraph(f"{float(l.get('quantite_prevue') or 0):g}", ParagraphStyle("lc1", parent=_S(S_CELL), alignment=TA_CENTER)),
+                Paragraph(f"{float(l.get('quantite_livree') or 0):g}", ParagraphStyle("lc2", parent=_S(S_CELL), alignment=TA_CENTER)),
             ])
     table = Table(data, colWidths=widths, repeatRows=1)
     table.setStyle(TableStyle([
-        ("BACKGROUND", (0,0), (-1,0), FONCE), ("TEXTCOLOR", (0,0), (-1,0), colors.white),
-        ("FONTNAME", (0,0), (-1,0), "Helvetica-Bold"), ("FONTSIZE", (0,0), (-1,0), 7.8),
+        *_entete_tableau(),
+        ("FONTNAME", (0,0), (-1,0), _f("Helvetica-Bold")), ("FONTSIZE", (0,0), (-1,0), 7.8),
         ("ALIGN", (1,0), (-1,0), "CENTER"), ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
         ("TOPPADDING", (0,0), (-1,-1), 5), ("BOTTOMPADDING", (0,0), (-1,-1), 5),
         ("LEFTPADDING", (0,0), (-1,-1), 5), ("RIGHTPADDING", (0,0), (-1,-1), 5),
@@ -382,11 +485,11 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
     if totaux:
         rows=[]; styles_tot=[("LEFTPADDING",(0,0),(-1,-1),8),("RIGHTPADDING",(0,0),(-1,-1),8),("TOPPADDING",(0,0),(-1,-1),3.4),("BOTTOMPADDING",(0,0),(-1,-1),3.4)]
         for i,(label,valeur,gras) in enumerate(totaux):
-            sl=ParagraphStyle(f"tl{i}", parent=S_CELL, fontName="Helvetica-Bold" if gras else "Helvetica", fontSize=9 if gras else 8)
+            sl=ParagraphStyle(f"tl{i}", parent=_S(S_CELL), fontName=_f("Helvetica-Bold") if gras else _f("Helvetica"), fontSize=9 if gras else 8)
             sv=ParagraphStyle(f"tv{i}", parent=sl, alignment=TA_RIGHT)
             rows.append([Paragraph(_txt(label), sl), Paragraph(f"{fmt_mad(valeur)} MAD", sv)])
             if gras:
-                styles_tot += [("BACKGROUND",(0,i),(-1,i),FOND),("LINEABOVE",(0,i),(-1,i),.7,FONCE)]
+                styles_tot += _total_gras(i)
         total_table=Table(rows,colWidths=[48*mm,42*mm],hAlign="RIGHT"); total_table.setStyle(TableStyle(styles_tot))
     if resume_table and total_table:
         duo=Table([[resume_table,total_table]], colWidths=[86*mm,94*mm])
@@ -397,28 +500,28 @@ def _construire_story(societe, *, titre, numero, date_doc, tiers, label_tiers,
     if resume_table or total_table: story.append(Spacer(1,4*mm))
 
     if mention_lettres is not None:
-        story.append(KeepTogether(Paragraph(f"Arrêté le présent document à la somme de : <b>{_txt(montant_en_lettres(mention_lettres))}</b>.", S_LETTRES)))
+        story.append(KeepTogether(Paragraph(f"Arrêté le présent document à la somme de : <b>{_txt(montant_en_lettres(mention_lettres))}</b>.", _S(S_LETTRES))))
         story.append(Spacer(1, 3*mm))
 
     echeance_table = _echeancier_table(echeancier)
     if echeance_table:
-        story += [Paragraph("ÉCHÉANCIER DE PAIEMENT", S_LABEL), Spacer(1, 1.5*mm), echeance_table, Spacer(1, 3*mm)]
+        story += [Paragraph("ÉCHÉANCIER DE PAIEMENT", _S(S_LABEL)), Spacer(1, 1.5*mm), echeance_table, Spacer(1, 3*mm)]
     if conditions:
-        story.append(Paragraph(f"<b>Conditions de règlement :</b> {_txt(conditions)}", S_GRIS))
+        story.append(Paragraph(f"<b>Conditions de règlement :</b> {_txt(conditions)}", _S(S_GRIS)))
         story.append(Spacer(1, 2*mm))
     if rib and societe and (getattr(societe, "rib", None) or getattr(societe, "banque", None)):
         infos = " - ".join(x for x in [f"Banque : {societe.banque}" if getattr(societe,'banque',None) else None, f"Agence : {societe.agence}" if getattr(societe,'agence',None) else None, f"RIB : {societe.rib}" if getattr(societe,'rib',None) else None] if x)
-        story.append(Paragraph(f"<b>Règlement par virement :</b> {_txt(infos)}", S_GRIS)); story.append(Spacer(1,2*mm))
+        story.append(Paragraph(f"<b>Règlement par virement :</b> {_txt(infos)}", _S(S_GRIS))); story.append(Spacer(1,2*mm))
 
     for m in mentions or []:
-        if m: story.append(Paragraph(f"• {_txt(m)}", S_GRIS))
+        if m: story.append(Paragraph(f"• {_txt(m)}", _S(S_GRIS)))
     if mentions: story.append(Spacer(1, 2*mm))
     if notes:
-        story.append(Paragraph(f"<b>Notes :</b> {_txt(notes)}", S_GRIS)); story.append(Spacer(1, 2*mm))
+        story.append(Paragraph(f"<b>Notes :</b> {_txt(notes)}", _S(S_GRIS))); story.append(Spacer(1, 2*mm))
 
     if signature_labels:
         a,b=signature_labels
-        sig=Table([[Paragraph(_txt(a), S_LABEL), Paragraph(_txt(b), S_LABEL)], ["",""]], colWidths=[88*mm,88*mm], rowHeights=[8*mm,18*mm])
+        sig=Table([[Paragraph(_txt(a), _S(S_LABEL)), Paragraph(_txt(b), _S(S_LABEL))], ["",""]], colWidths=[88*mm,88*mm], rowHeights=[8*mm,18*mm])
         sig.setStyle(TableStyle([("BOX",(0,0),(0,-1),.4,LIGNE),("BOX",(1,0),(1,-1),.4,LIGNE),("VALIGN",(0,0),(-1,-1),"TOP"),("LEFTPADDING",(0,0),(-1,-1),7),("TOPPADDING",(0,0),(-1,-1),6)]))
         story += [Spacer(1,3*mm), KeepTogether(sig)]
     return story

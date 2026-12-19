@@ -391,3 +391,64 @@ def prochain_numero(
         "sequence": prochain,
         "exercice": exercice,
     }
+
+
+# ── Lot 983 : apparence des documents commerciaux ─────────────────────────────
+class ApparenceDocumentsIn(BaseModel):
+    couleur: Optional[str] = Field(default=None, max_length=7)
+    modele: str = "classique"
+    police: str = "helvetica"
+
+
+def _apparence_valide(data: ApparenceDocumentsIn) -> dict:
+    from services import apparence_documents_service as apparence
+    try:
+        return apparence.valider(data.couleur, data.modele, data.police)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@router.get("/apparence-documents")
+def lire_apparence_documents(current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    from services import apparence_documents_service as apparence
+    from pdf_generator import MODELES_DOCUMENTS, POLICES_DOCUMENTS
+    return {**apparence.lire(db, current_user["societe_id"]), "disponible": apparence.table_disponible(db),
+            "modeles": list(MODELES_DOCUMENTS), "polices": list(POLICES_DOCUMENTS)}
+
+
+@router.put("/apparence-documents")
+def enregistrer_apparence_documents(data: ApparenceDocumentsIn, current_user=Depends(requiert_ecriture),
+                                    db: Session = Depends(get_db)):
+    """Couleur, modèle et police des factures, devis, bons et avoirs (administrateur)."""
+    from services import apparence_documents_service as apparence
+    if current_user["role"] != "admin":
+        raise HTTPException(status_code=403, detail="Réservé aux administrateurs")
+    valeurs = _apparence_valide(data)
+    if not apparence.table_disponible(db):
+        raise HTTPException(503, "Installez la migration 133 pour enregistrer l'apparence des documents.")
+    apparence.enregistrer(db, current_user["societe_id"], current_user["id"], valeurs)
+    db.commit()
+    return apparence.lire(db, current_user["societe_id"])
+
+
+@router.post("/apparence-documents/apercu")
+def apercu_apparence_documents(data: ApparenceDocumentsIn, current_user=Depends(get_current_user),
+                               db: Session = Depends(get_db)):
+    """PDF d'exemple (lignes fictives) avec l'apparence proposée, sans rien enregistrer."""
+    from datetime import date, timedelta
+    from fastapi.responses import Response
+    from pdf_generator import generer_document
+    valeurs = _apparence_valide(data)
+    societe = db.query(models.Societe).filter_by(id=current_user["societe_id"]).first()
+    lignes = [
+        {"description": "Exemple — prestation de service", "quantite": 2, "prix_unitaire": 1500, "tva": 20, "total_ht": 3000},
+        {"description": "Exemple — fourniture", "quantite": 10, "prix_unitaire": 45, "tva": 20, "remise": 10, "total_ht": 405},
+    ]
+    pdf = generer_document(
+        societe, titre="FACTURE", numero="APERÇU", date_doc=date.today(), tiers="Client exemple",
+        label_tiers="CLIENT", meta=[("Échéance", (date.today() + timedelta(days=30)).strftime("%d/%m/%Y"))],
+        lignes=lignes, totaux=[("Total HT", 3405, False), ("TVA 20 %", 681, False), ("Total TTC", 4086, True)],
+        mention_lettres=4086, rib=True, resume_tva=[{"label": "TVA 20 %", "base": 3405, "tva": 681}],
+        statut="Aperçu — document sans valeur", objet="Exemple de mise en page", apparence=valeurs)
+    return Response(content=pdf, media_type="application/pdf",
+                    headers={"Content-Disposition": 'inline; filename="apercu-facture.pdf"', "Cache-Control": "no-store"})
