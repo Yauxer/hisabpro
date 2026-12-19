@@ -38,18 +38,18 @@ def verifier_etats(api,page,app,sid,preuve,tmp_path):
  assert D(str(cpc['resultat_net']))==D('106409.75') and D(str(avant_is))==D('129830')
  attendus={'I':'22100','II':'132000','IV':'137630','V':'137630','VI':'129330','VII':'1000','IX':'-500','X':'106409.75','CAF':'112709.75'}
  for code,val in attendus.items():assert D(str(esg[code]['montant']))==D(val),(code,esg[code])
- page.goto(app['web_url']+'/liasse-fiscale');expect(page.get_by_text('T1 à T25 : numérotation interne HisabPro',exact=False)).to_be_visible();page.get_by_role('button',name='T1 · Bilan',exact=True).click()
+ page.goto(app['web_url']+'/liasse-fiscale');expect(page.get_by_text('Repères A, B et C : codes des tableaux de l\'ETIC',exact=False)).to_be_visible();page.get_by_role('button',name='Bilan',exact=True).click()
  ligne=page.get_by_role('row').filter(has=page.get_by_role('cell',name=re.compile('^Immobilisations corporelles$',re.I)));expect(ligne).to_have_count(1);cellules=ligne.locator('td').all_text_contents();assert [nombre(v) for v in cellules[2:5]]==[D('24000'),D('4800'),D('19200')],cellules
  for label,vals in [('Stocks',['6600','0','6600']),('Clients et comptes rattachés',['14400','2000','12400'])]:
   ligne=page.get_by_role('row').filter(has=page.get_by_role('cell',name=label,exact=True));expect(ligne).to_have_count(1);assert [nombre(v) for v in ligne.locator('td').all_text_contents()[2:5]]==list(map(D,vals))
- page.get_by_role('button',name='T2 · CPC',exact=True).click();ligne=page.get_by_role('row').filter(has=page.get_by_role('cell',name='XI',exact=True));expect(ligne).to_have_count(1);assert nombre(ligne.locator('td').nth(2).inner_text())==D('129830')
+ page.get_by_role('button',name='CPC',exact=True).click();ligne=page.get_by_role('row').filter(has=page.get_by_role('cell',name='XI',exact=True));expect(ligne).to_have_count(1);assert nombre(ligne.locator('td').nth(2).inner_text())==D('129830')
  page.get_by_role('button',name='ESG',exact=True).click()
  for code,val in attendus.items():
   ligne=page.get_by_role('row').filter(has=page.get_by_role('cell',name=code,exact=True));expect(ligne).to_have_count(1);assert nombre(ligne.locator('td').nth(2).inner_text())==D(val)
- excel=telecharger(page,'Excel',tmp_path,'liasse803.xlsx');wb=load_workbook(excel,data_only=True);assert {'T1 Bilan Actif','T1 Bilan Passif','T2 CPC','ESG','Financement'} <= set(wb.sheetnames)
+ excel=telecharger(page,'Excel',tmp_path,'liasse803.xlsx');wb=load_workbook(excel,data_only=True);assert {'Bilan Actif','Bilan Passif','CPC','ESG','Financement'} <= set(wb.sheetnames)
  er={r[0]:r for r in wb['ESG'].values if r[0] in attendus}
  for code,val in attendus.items():assert D(str(er[code][2]))==D(val)
- assert any(r[0]=='XV' and D(str(r[2]))==D('106409.75') for r in wb['T2 CPC'].values)
+ assert any(r[0]=='XV' and D(str(r[2]))==D('106409.75') for r in wb['CPC'].values)
  pdf=telecharger(page,'PDF',tmp_path,'liasse803.pdf');texte='\n'.join(p.extract_text() or '' for p in PdfReader(pdf).pages);assert set(map(D,['337010','106409.75','112709.75','24000','4800']))<=valeurs_pdf(texte);enregistrer(preuve,excel,'Liasse Excel');enregistrer(preuve,pdf,'Liasse PDF');preuve['cas'].append({'id':'HP-ETA-001','statut':'Réussi'})
  assert e['tableau_financement']['applicable'] is False and 2024 not in {x['annee'] for x in ok(api.get('/api/exercices'))};page.get_by_role('button',name='Financement',exact=True).click();expect(page.get_by_text(e['tableau_financement']['motif_non_applicable'],exact=False)).to_be_visible();assert any(r[0]=='Non applicable' for r in wb['Financement'].values);preuve['cas'].append({'id':'HP-ETA-002','statut':'Réussi'})
  livre=ok(api.get('/api/inventaire/livre',params={'exercice':2025}));snap=livre['snapshot'];preuve['livre803']=snap

@@ -8,7 +8,7 @@ import styles from './LiasseFiscale.module.css'
 import ImportBalanceLiasse from '../components/ImportBalanceLiasse.jsx'
 import VentesPreparation from '../components/VentesPreparation.jsx'
 import RasTvaRegistre from '../components/RasTvaRegistre.jsx'
-import { numeroTableau, referenceEtic, NOTE_NUMEROTATION } from '../utils/liassePresentation.js'
+import { NOTE_REPERES } from '../utils/liassePresentation.js'
 import { telechargerXlsxAvecLogo } from '../services/exportXlsxLogo.js'
 
 function montant(v) {
@@ -86,16 +86,16 @@ function exporterExcel(data) {
     ['Liasse fiscale HisabPro', `Exercice ${data.exercice}`],
     ['Raison sociale', s.raison_sociale || ''], ['IF', s.identifiant_fiscal || ''], ['ICE', s.ice || ''], ['RC', s.rc || ''],
     ['Période', `${e.date_debut || ''} au ${e.date_fin || ''}`], ['Statut', data.statut],
-    ['Repérage des tableaux', NOTE_NUMEROTATION],
+    ['Repérage des tableaux', NOTE_REPERES],
     ...(data.archive ? [['Version archive', data.archive.version], ['Empreinte SHA-256', data.archive.empreinte_sha256]] : []), [],
     ['Contrôle', 'État', 'Détail'],
     ...(data.controles?.items || []).map(c => [c.libelle, c.ok ? 'OK' : (c.bloquant ? 'BLOQUANT' : 'ALERTE'), c.details || '']),
   ])
   const actif = flattenBilan(data, 'actif').filter(r => r.type !== 'titre')
-  add(`${numeroTableau('BILAN')} Bilan Actif`, [['Réf.', 'Libellé', 'Brut N', 'Amort./Prov.', 'Net N', 'Net N-1'], ...actif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.brut, r.amort_prov, r.net, r.net_n1])])
+  add('Bilan Actif', [['Réf.', 'Libellé', 'Brut N', 'Amort./Prov.', 'Net N', 'Net N-1'], ...actif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.brut, r.amort_prov, r.net, r.net_n1])])
   const passif = flattenBilan(data, 'passif').filter(r => r.type !== 'titre')
-  add(`${numeroTableau('BILAN')} Bilan Passif`, [['Réf.', 'Libellé', 'N', 'N-1'], ...passif.map(r => [r.code, r.libelle, r.montant, r.n1])])
-  add(`${numeroTableau('CPC')} CPC`, [['Réf.', 'Libellé', 'N', 'N-1'], ...(data.etats?.cpc?.lignes || []).filter(r => r.type !== 'titre').map(r => [r.code, r.libelle, r.montant, r.n1])])
+  add('Bilan Passif', [['Réf.', 'Libellé', 'N', 'N-1'], ...passif.map(r => [r.code, r.libelle, r.montant, r.n1])])
+  add('CPC', [['Réf.', 'Libellé', 'N', 'N-1'], ...(data.etats?.cpc?.lignes || []).filter(r => r.type !== 'titre').map(r => [r.code, r.libelle, r.montant, r.n1])])
   add('ESG', [['Réf.', 'Libellé', 'N', 'N-1'], ...(data.etats?.esg?.lignes || []).map(r => [r.code, r.libelle, r.montant, r.n1])])
   const tf = data.etats?.tableau_financement || {}
   if (tf.applicable === false) {
@@ -108,7 +108,7 @@ function exporterExcel(data) {
   add('Detail CPC', [['Compte', 'Intitulé', 'Nature', 'Montant'], ...(data.etats?.detail_cpc || []).map(r => [r.compte, r.intitule, r.nature, r.montant])])
   const eticRows = [['ETIC — État des Informations Complémentaires', `Exercice ${data.exercice}`]]
   for (const sec of data.etic?.sections || []) {
-    eticRows.push([], [referenceEtic(sec.code), sec.titre, sec.mode, sec.complete ? 'Complet' : 'À compléter'])
+    eticRows.push([], [sec.code, sec.titre, sec.mode, sec.complete ? 'Complet' : 'À compléter'])
     const auto = sec.automatique || {}
     const cols = auto.colonnes || []
     const lignes = auto.lignes || []
@@ -185,7 +185,7 @@ export default function LiasseFiscale() {
   }
 
   const tabs = [
-    ['SYNTHESE', 'Synthèse'], ['BILAN', `${numeroTableau('BILAN')} · Bilan`], ['CPC', `${numeroTableau('CPC')} · CPC`], ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'T3–T25 · ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
+    ['SYNTHESE', 'Synthèse'], ['BILAN', 'Bilan'], ['CPC', 'CPC'], ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
   ]
   const actif = useMemo(() => flattenBilan(data, 'actif'), [data]); const passif = useMemo(() => flattenBilan(data, 'passif'), [data])
   const fiscal = data?.fiscal?.situation || {}
@@ -220,13 +220,13 @@ export default function LiasseFiscale() {
           </div>
           {data.archive && <div className={styles.archiveBanner}><i className="ti ti-shield-check" /><div><strong>Archive fiscale immuable — version {data.archive.version}</strong><span>Empreinte SHA-256 : {data.archive.empreinte_sha256}</span></div></div>}
           {message && <div className={styles.info}>{message}</div>}
-          <div className={styles.ediNote}><i className="ti ti-info-circle" /><span>{NOTE_NUMEROTATION}</span></div>
+          <div className={styles.ediNote}><i className="ti ti-info-circle" /><span>{NOTE_REPERES}</span></div>
           <div className={styles.tabs}>{tabs.map(([id, label]) => <button key={id} onClick={() => setTab(id)} className={tab === id ? styles.activeTab : ''}>{label}</button>)}</div>
 
           {tab === 'VENTES' && <VentesPreparation />}
 
           {tab === 'RAS_TVA' && <>
-            <div className={styles.info}>Suivi interne à la date de consultation, distinct des tableaux T1–T25. Le registre couvre l’année civile entière choisie, même si l’exercice est décalé. Ses téléchargements ne sont pas inclus dans les exports ni dans l’archive immuable de la liasse.</div>
+            <div className={styles.info}>Suivi interne à la date de consultation, distinct des tableaux de la liasse. Le registre couvre l’année civile entière choisie, même si l’exercice est décalé. Ses téléchargements ne sont pas inclus dans les exports ni dans l’archive immuable de la liasse.</div>
             <label>Année civile du registre{' '}
               <select aria-label="Année civile du registre" value={anneeCivileRegistre} onChange={e => setAnneeRegistre(Number(e.target.value))}>
                 {anneesCiviles.map(a => <option key={a} value={a}>{a}</option>)}
@@ -256,11 +256,11 @@ export default function LiasseFiscale() {
 
           {tab === 'BILAN' && <div className={styles.grid2}>
             {data.etats?.bilan?.detail && <div className={`${styles.info} ${styles.full}`}>Sous-postes pour mémoire : ils ne s'ajoutent pas aux rubriques ni aux totaux. Les amortissements et nets non ventilés restent « — ».</div>}
-            <section className={styles.card}><div className={styles.cardHeader}><h2>{numeroTableau('BILAN')} · Bilan — Actif</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'brut',label:'Brut N',num:true},{key:'amort_prov',label:'Amort./Prov.',num:true},{key:'net',label:'Net N',num:true},{key:'net_n1',label:'Net N-1',num:true}]} rows={actif} /></section>
-            <section className={styles.card}><div className={styles.cardHeader}><h2>{numeroTableau('BILAN')} · Bilan — Passif</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={passif} /></section>
+            <section className={styles.card}><div className={styles.cardHeader}><h2>Bilan — Actif</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'brut',label:'Brut N',num:true},{key:'amort_prov',label:'Amort./Prov.',num:true},{key:'net',label:'Net N',num:true},{key:'net_n1',label:'Net N-1',num:true}]} rows={actif} /></section>
+            <section className={styles.card}><div className={styles.cardHeader}><h2>Bilan — Passif</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={passif} /></section>
           </div>}
 
-          {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>{numeroTableau('CPC')} · Compte de Produits et Charges</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
+          {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>Compte de Produits et Charges</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
 
           {tab === 'FISCAL' && <div className={styles.grid2}>
             <section className={styles.card}><div className={styles.cardHeader}><h2>Passage résultat comptable → fiscal</h2></div><TableMontants headers={[{key:'rubrique',label:'Rubrique'},{key:'montant',label:'Montant',num:true}]} rows={data.fiscal?.passage_resultat_fiscal || []} /></section>
@@ -290,8 +290,8 @@ export default function LiasseFiscale() {
           </div>)}
 
           {tab === 'ETIC' && <section className={styles.card}>
-            <div className={styles.cardHeader}><div><h2>T3–T25 · ETIC</h2><span>{data.etic?.progression?.completes}/{data.etic?.progression?.total} sections complètes</span></div><button className={styles.btnSec} onClick={() => navigate('/etic')}>Ouvrir l'ETIC</button></div>
-            <div className={styles.eticGrid}>{(data.etic?.sections || []).map(s => <div key={s.code} className={`${styles.eticItem} ${s.complete ? styles.eticOk : styles.eticTodo}`}><strong>{numeroTableau(s.code)}</strong><span>{s.code} — {s.titre}</span><em>{s.complete ? 'Complet' : 'À compléter'}</em></div>)}</div>
+            <div className={styles.cardHeader}><div><h2>ETIC</h2><span>{data.etic?.progression?.completes}/{data.etic?.progression?.total} sections complètes</span></div><button className={styles.btnSec} onClick={() => navigate('/etic')}>Ouvrir l'ETIC</button></div>
+            <div className={styles.eticGrid}>{(data.etic?.sections || []).map(s => <div key={s.code} className={`${styles.eticItem} ${s.complete ? styles.eticOk : styles.eticTodo}`}><strong>{s.code}</strong><span>{s.titre}</span><em>{s.complete ? 'Complet' : 'À compléter'}</em></div>)}</div>
           </section>}
         </>}
       </div>

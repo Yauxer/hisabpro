@@ -158,7 +158,7 @@ export function calculerBilan(soldes, resultatNet) {
   ]
   const actifCirculant = [
     ligne('Stocks',                          sd(soldes, ['31']), sc(soldes, ['391'])),
-    ligne('Fournisseurs débiteurs, avances', sd(soldes, ['341']), 0),
+    ligne('Fournisseurs débiteurs, avances', sd(soldes, ['341']), sc(soldes, ['3941'])),
     ligne('Clients et comptes rattachés',    sd(soldes, ['342']), sc(soldes, ['3942'])),
     ligne('Personnel — débiteur',            sd(soldes, ['343']), sc(soldes, ['3943'])),
     ligne('État — débiteur',                 sd(soldes, ['345'])),

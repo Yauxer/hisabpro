@@ -54,19 +54,19 @@ def test_943_exports_annuels_fideles_et_finalisation_non_forcee(application, lar
         excel = telecharger(page, 'Excel', tmp_path, 'liasse943.xlsx')
         pdf = telecharger(page, 'PDF', tmp_path, 'liasse943.pdf')
         w = load_workbook(excel, data_only=True)
-        assert {'Synthese', 'T1 Bilan Actif', 'T1 Bilan Passif', 'T2 CPC', 'ESG',
+        assert {'Synthese', 'Bilan Actif', 'Bilan Passif', 'CPC', 'ESG',
                 'Financement', 'Fiscal', 'ETIC'} <= set(w.sheetnames)
         synthese = list(w['Synthese'].values)
         for label, val in [('Raison sociale', nom), ('IF', data['societe']['identifiant_fiscal']),
                            ('ICE', data['societe']['ice'])]:
             assert any(r[0] == label and r[1] == val for r in synthese), (label, val)
-        assert any('numérotation interne' in str(v).lower() for r in synthese for v in r)
+        assert any('pas les numéros de tableaux de la dgi' in str(v).lower() for r in synthese for v in r)
         assert any('BLOQUANT' in r for r in synthese)
 
-        actif = list(w['T1 Bilan Actif'].values)
+        actif = list(w['Bilan Actif'].values)
         immo_row = next(r for r in actif if r[1] == 'Immobilisations corporelles')
         assert list(immo_row[2:5]) == [24000, 4800, 19200]
-        assert any(r[0] == 'XV' and r[2] == 106409.75 for r in w['T2 CPC'].values)
+        assert any(r[0] == 'XV' and r[2] == 106409.75 for r in w['CPC'].values)
         assert any(r[0] == 'CAF' and r[2] == 112709.75 for r in w['ESG'].values)
         assert any(r[0] == 'Non applicable' for r in w['Financement'].values)
 

@@ -161,7 +161,7 @@ def calculer_bilan(soldes: Dict[str, Any], resultat_net) -> Dict[str, Any]:
     ]
     actif_circ=[
         aligne("31","Stocks",_sd(soldes,("31",)),_sc(soldes,("391",))),
-        aligne("341","Fournisseurs débiteurs, avances",_sd(soldes,("341",))),
+        aligne("341","Fournisseurs débiteurs, avances",_sd(soldes,("341",)),_sc(soldes,("3941",))),
         aligne("342","Clients et comptes rattachés",_sd(soldes,("342",)),_sc(soldes,("3942",))),
         aligne("343","Personnel - débiteur",_sd(soldes,("343",)),_sc(soldes,("3943",))),
         aligne("345","État - débiteur",_sd(soldes,("345",))),
@@ -215,6 +215,30 @@ def calculer_bilan(soldes: Dict[str, Any], resultat_net) -> Dict[str, Any]:
     return {"actif":{"immobilise":actif_immo,"circulant":actif_circ,"tresorerie":treso,"total":total_actif},
             "passif":{"capitaux_propres":cp,"financement_permanent":fp,"passif_circulant":pc,"tresorerie":tp,"total":num(total_passif)},
             "equilibre":abs(ecart)<=MONEY,"ecart":num(ecart)}
+
+
+def comptes_non_repris_bilan(soldes: Dict[str, Any]) -> list:
+    """Comptes de bilan soldés à tort hors des rubriques : [(compte, solde débiteur)].
+
+    Chaque compte est présenté seul au moteur : s'il est repris, l'écart actif - passif
+    vaut exactement son solde. Aucune liste de préfixes n'est donc dupliquée ici.
+    """
+    absents=[]
+    for compte,v in sorted((soldes or {}).items()):
+        if compte[:1] not in "12345": continue
+        solde=money(money(v["debit"])-money(v["credit"]))
+        if solde and abs(money(calculer_bilan({compte:v},ZERO)["ecart"])-solde)>MONEY:
+            absents.append((compte,solde))
+    return absents
+
+
+def message_comptes_non_repris(soldes: Dict[str, Any]) -> str:
+    absents=comptes_non_repris_bilan(soldes)
+    if not absents: return ""
+    texte="Comptes non repris au bilan : "+", ".join(f"{c} ({m:.2f} MAD)" for c,m in absents)+"."
+    if any(c.startswith("160") for c,_ in absents):
+        texte+=" Les comptes de liaison (160) doivent être soldés entre le siège et ses établissements."
+    return texte
 
 
 def calculer_esg(soldes: Dict[str, Any]) -> Dict[str, Any]:
@@ -487,7 +511,8 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
     checks.append(_controle("BROUILLONS","Aucun brouillon dans l'exercice",src["source"]["brouillons_exclus"]==0,f"{src['source']['brouillons_exclus']} brouillon(s) exclu(s)."))
     clos=bool(src["source"].get("exercice_clos")) or bool(ex and ex.statut=="cloture")
     checks.append(_controle("EXERCICE_CLOTURE","Exercice comptable clôturé",clos,"La liasse peut être prévisualisée avant clôture, mais pas finalisée."))
-    checks.append(_controle("BILAN_EQUI","Bilan actif/passif équilibré",bilan["equilibre"],f"Écart : {bilan['ecart']:.2f} MAD"))
+    checks.append(_controle("BILAN_EQUI","Bilan actif/passif équilibré",bilan["equilibre"],
+        " ".join(x for x in (f"Écart : {bilan['ecart']:.2f} MAD.", "" if bilan["equilibre"] else message_comptes_non_repris(s)) if x)))
     checks.append(_controle(
         "FEC_CONFORME", "FEC conforme aux contrôles Avis n°24",
         bool(fec.get("conforme_export")),

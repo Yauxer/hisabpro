@@ -47,8 +47,8 @@ def test_583_liasse_registre_export_et_lecture_sans_mutation(application, role, 
             registre = ouvrir(page, application)
             expect(registre.get_by_role('article')).to_have_count(3)
             expect(page.get_by_text('Suivi interne à la date de consultation', exact=False)).to_be_visible()
-            expect(page.get_by_role('button', name='T1 · Bilan', exact=True)).to_have_count(1)
-            expect(page.get_by_role('button', name='T2 · CPC', exact=True)).to_have_count(1)
+            expect(page.get_by_role('button', name='Bilan', exact=True)).to_have_count(1)
+            expect(page.get_by_role('button', name='CPC', exact=True)).to_have_count(1)
             with page.expect_download() as attente:
                 registre.get_by_role('button', name='PDF', exact=True).click()
             fichier = tmp_path / f'cockpit583_{role}.pdf'

@@ -266,7 +266,7 @@ Une fois les chiffres vérifiés, la **liquidation** est confirmée et figée.
 
 ### 4.11 Liasse fiscale
 
-Le dossier fiscal annuel : bilan (actif et passif), CPC, état des soldes de gestion, tableau de financement, état des informations complémentaires (ETIC, tableaux T3 à T25), passage fiscal, IS et CM.
+Le dossier fiscal annuel : bilan (actif et passif), CPC, état des soldes de gestion, tableau de financement, état des informations complémentaires (ETIC, tableaux A1 à C5), passage fiscal, IS et CM.
 
 La section **Contrôles de finalisation** liste ce qui empêche de finaliser : balance déséquilibrée, brouillons restants, exercice non clôturé, liquidation IS non confirmée, **caisse créditrice**, etc. Chaque contrôle indique quoi faire. Une fois tous les contrôles au vert, la liasse se finalise et s'archive. L'envoi électronique (EDI / SIMPL-IS) n'est pas encore activé : la liasse se dépose sur le portail de la DGI.
 

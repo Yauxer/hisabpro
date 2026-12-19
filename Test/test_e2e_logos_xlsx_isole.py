@@ -38,7 +38,7 @@ def test_logo_et_montants_telecharges_balances_liasse_preparation(application,tm
                 bouton=page.get_by_role('button',name='Excel',exact=True)
                 expect(bouton).to_be_enabled()
                 w=telecharger(bouton,'liasse.xlsx')
-                assert 'T1 Bilan Actif' in w.sheetnames
+                assert 'Bilan Actif' in w.sheetnames
                 page.get_by_role('button',name='Importer N / N-1').click()
                 page.get_by_label('Balance N',exact=True).set_input_files({'name':'FICTIF.csv','mimeType':'text/csv',
                     'buffer':b'compte;debit;credit\n1111;0;1000\n5141;1000;0\n'})

@@ -10,7 +10,7 @@ from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, PageBreak, KeepTogether
-from services.liasse_presentation import numero_tableau, reference_etic, NOTE_NUMEROTATION
+from services.liasse_presentation import NOTE_REPERES
 from services.logo_export_service import ajouter_logo_pdf
 
 
@@ -43,7 +43,7 @@ def generer_liasse_pdf(data):
         canv.restoreState()
     story += [Paragraph("LIASSE FISCALE - DOSSIER DE CONTROLE HISABPRO",styles["HPTitle"]),_p(f"{soc.get('raison_sociale','')} - Exercice {ex}",styles["Heading2"])]
     ajouter_logo_pdf(story, soc)
-    story.append(_p(NOTE_NUMEROTATION, styles["HPSmall"]))
+    story.append(_p(NOTE_REPERES, styles["HPSmall"]))
     info=[["IF",soc.get("identifiant_fiscal") or "-","ICE",soc.get("ice") or "-","RC",soc.get("rc") or "-"],["Période",f"{data.get('exercice_comptable',{}).get('date_debut','')} au {data.get('exercice_comptable',{}).get('date_fin','')}","Statut",data.get("statut",""),"Devise",soc.get("devise","MAD")]]
     t=Table(info,colWidths=[22*mm,48*mm,22*mm,48*mm,22*mm,48*mm]); t.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.grey),("BACKGROUND",(0,0),(0,-1),colors.whitesmoke),("BACKGROUND",(2,0),(2,-1),colors.whitesmoke),("BACKGROUND",(4,0),(4,-1),colors.whitesmoke),("FONTSIZE",(0,0),(-1,-1),8),("VALIGN",(0,0),(-1,-1),"MIDDLE") ])); story += [t,Spacer(1,5*mm)]
     controls=data.get("controles",{}); story.append(Paragraph("Contrôles de finalisation",styles["HPH2"])); rows=[["État","Contrôle","Détail"]]
@@ -64,19 +64,19 @@ def generer_liasse_pdf(data):
     if detail.get("actif"):
         ar=[[r.get("numero",""),_p(r.get("label",""),styles["HPDetail"] if r.get("type")=="detail" else styles["HPSmall"]),
              *([_f(v) for v in r.get("valeurs",[])] if r.get("type")!="titre" else ["","","",""])] for r in detail["actif"]]
-    money_table(f"{numero_tableau('BILAN')} - Bilan - Actif",["Réf.","Libellé","Brut N","Amort./Prov.","Net N","Net N-1"],ar,[20*mm,105*mm,30*mm,30*mm,30*mm,30*mm])
+    money_table("Bilan - Actif",["Réf.","Libellé","Brut N","Amort./Prov.","Net N","Net N-1"],ar,[20*mm,105*mm,30*mm,30*mm,30*mm,30*mm])
     pr=[]
     for sec in ("capitaux_propres","financement_permanent","passif_circulant","tresorerie"):
         for r in bilan.get("passif",{}).get(sec,[]): pr.append([r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),_f(r.get("montant")),_f(r.get("n1"))])
     if detail.get("passif"):
         pr=[[r.get("numero",""),_p(r.get("label",""),styles["HPSmall"]),
              *([_f(v) for v in r.get("valeurs",[])] if r.get("type")!="titre" else ["",""])] for r in detail["passif"]]
-    money_table(f"{numero_tableau('BILAN')} - Bilan - Passif",["Réf.","Libellé","N","N-1"],pr,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
+    money_table("Bilan - Passif",["Réf.","Libellé","N","N-1"],pr,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
 
     cpc=[]
     for r in data.get("etats",{}).get("cpc",{}).get("lignes",[]):
         cpc.append([r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),"" if r.get("montant") is None else _f(r.get("montant")),"" if r.get("n1") is None else _f(r.get("n1"))])
-    money_table(f"{numero_tableau('CPC')} - Compte de Produits et Charges",["Réf.","Libellé","N","N-1"],cpc,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
+    money_table("Compte de Produits et Charges",["Réf.","Libellé","N","N-1"],cpc,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
 
     passage=[[ _p(r.get("rubrique"),styles["HPSmall"]),_f(r.get("montant"))] for r in data.get("fiscal",{}).get("passage_resultat_fiscal",[])]
     money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
@@ -96,14 +96,14 @@ def generer_liasse_pdf(data):
     story.append(PageBreak())
 
     story.append(Paragraph("ETIC - État des Informations Complémentaires",styles["HPH2"])); etic=data.get("etic",{}); prog=etic.get("progression",{}); story.append(Paragraph(f"Progression : {prog.get('completes',0)}/{prog.get('total',0)} sections complètes.",styles["BodyText"])); story.append(Spacer(1,3*mm))
-    erows=[["Tableau / ETIC","Section","Mode","État"]]
-    for s in etic.get("sections",[]): erows.append([reference_etic(s.get("code","")),_p(s.get("titre"),styles["HPSmall"]),s.get("mode",""),"Complet" if s.get("complete") else "À compléter"])
+    erows=[["Tableau","Section","Mode","État"]]
+    for s in etic.get("sections",[]): erows.append([s.get("code",""),_p(s.get("titre"),styles["HPSmall"]),s.get("mode",""),"Complet" if s.get("complete") else "À compléter"])
     te=Table(erows,colWidths=[22*mm,150*mm,35*mm,35*mm],repeatRows=1); te.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP") ])); story.append(te)
 
     # Contenu complet ETIC : données automatiques + compléments saisis.
     for sec in etic.get("sections", []):
         story.append(PageBreak())
-        story.append(_p(f"{reference_etic(sec.get('code',''))} - ETIC - {sec.get('titre','')}", styles["HPH2"]))
+        story.append(_p(f"{sec.get('code','')} - ETIC - {sec.get('titre','')}", styles["HPH2"]))
         auto = sec.get("automatique") or {}; cols = auto.get("colonnes") or []; lignes = auto.get("lignes") or []
         if cols and lignes:
             table_rows = [[_p(c, styles["HPSmall"]) for c in cols]]

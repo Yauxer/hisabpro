@@ -159,7 +159,7 @@ def calculer_bilan(soldes: dict[str, Decimal], resultat_net: Decimal):
     ]
     actif_circulant = [
         actif("Stocks", sd(soldes, ("31",)), sc(soldes, ("391",))),
-        actif("Fournisseurs débiteurs, avances", sd(soldes, ("341",))),
+        actif("Fournisseurs débiteurs, avances", sd(soldes, ("341",)), sc(soldes, ("3941",))),
         actif("Clients et comptes rattachés", sd(soldes, ("342",)), sc(soldes, ("3942",))),
         actif("Personnel — débiteur", sd(soldes, ("343",)), sc(soldes, ("3943",))),
         actif("État — débiteur", sd(soldes, ("345",))),

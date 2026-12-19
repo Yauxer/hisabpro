@@ -47,10 +47,8 @@ const XLSX=require('xlsx');
 const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
 const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
 const capture=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-const numerotation=JSON.parse(fs.readFileSync('hisabpro-backend/services/liasse_numerotation_interne.json','utf8'));
-const helper=fs.readFileSync('src/utils/liassePresentation.js','utf8').replace(/^import .*\n/,'').replaceAll('export ','');
-const presentation=new Function('numerotation',helper+'; return {numeroTableau,referenceEtic,NOTE_NUMEROTATION};')(numerotation);
-const exporter=new Function('XLSX','numeroTableau','referenceEtic','NOTE_NUMEROTATION','telechargerXlsxAvecLogo',code+'; return exporterExcel;')(XLSX,presentation.numeroTableau,presentation.referenceEtic,presentation.NOTE_NUMEROTATION,capture.telecharger);
+const NOTE_REPERES=new Function(fs.readFileSync('src/utils/liassePresentation.js','utf8').replaceAll('export ','')+'; return NOTE_REPERES;')();
+const exporter=new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+'; return exporterExcel;')(XLSX,NOTE_REPERES,capture.telecharger);
 const section={code:'B7',titre:'Dettes',automatique:{colonnes:['compte','montant'],lignes:[
  {compte:'4411',montant:120,echeance_auto_total:120,echeance_auto_ecart:0,echeance_auto_non_qualifie:40,
   echeance_auto_anomalies_sources:[{numero:'002',reste_du:40,motifs:['Écriture absente']}],

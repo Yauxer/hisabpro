@@ -19,31 +19,25 @@ const fs=require('node:fs'), assert=require('node:assert/strict'), XLSX=require(
 (async()=>{
 const data=JSON.parse(fs.readFileSync(0,'utf8'));
 const original=JSON.stringify(data);
-// Charger les fonctions réelles et leur JSON canonique ; adapter uniquement
-// l'import JSON géré par Vite à un module en mémoire compris par Node.
-const canon=fs.readFileSync('hisabpro-backend/services/liasse_numerotation_interne.json','utf8');
-const presentation=fs.readFileSync('src/utils/liassePresentation.js','utf8').replace(
- "import numerotation from '../../hisabpro-backend/services/liasse_numerotation_interne.json'",
- 'const numerotation = JSON.parse('+JSON.stringify(canon)+');');
-const {numeroTableau,referenceEtic,NOTE_NUMEROTATION}=await import('data:text/javascript;base64,'+Buffer.from(presentation).toString('base64'));
+const NOTE_REPERES=new Function(fs.readFileSync('src/utils/liassePresentation.js','utf8').replaceAll('export ','')+'; return NOTE_REPERES;')();
 const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
 const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
 const capture=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-new Function('XLSX','numeroTableau','referenceEtic','NOTE_NUMEROTATION','telechargerXlsxAvecLogo',code+';return exporterExcel;')(
- XLSX,numeroTableau,referenceEtic,NOTE_NUMEROTATION,capture.telecharger)(data);
+new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+';return exporterExcel;')(
+ XLSX,NOTE_REPERES,capture.telecharger)(data);
 assert.equal(JSON.stringify(data),original,'L’export Excel a modifié sa source');
 const reloaded=XLSX.read(capture.lire(),{type:'array'});
-assert.ok(reloaded.SheetNames.includes(numeroTableau('BILAN')+' Bilan Actif'));
-assert.ok(reloaded.SheetNames.includes(numeroTableau('CPC')+' CPC'));
+assert.ok(reloaded.SheetNames.includes('Bilan Actif'));
+assert.ok(reloaded.SheetNames.includes('CPC'));
 const synthese=XLSX.utils.sheet_to_json(reloaded.Sheets.Synthese,{header:1});
-assert.ok(synthese.some(r=>r[0]==='Repérage des tableaux' && r[1]===NOTE_NUMEROTATION));
+assert.ok(synthese.some(r=>r[0]==='Repérage des tableaux' && r[1]===NOTE_REPERES));
 const rows=XLSX.utils.sheet_to_json(reloaded.Sheets.ETIC,{header:1});
 const keys=['compte','intitule','total','plus_un_an','moins_un_an','echues','devises','etat_organismes_publics','entreprises_liees','effets'];
 let lignes=0;
-const references=new Set(data.etic.sections.map(s=>referenceEtic(s.code)));
+const references=new Set(data.etic.sections.map(s=>s.code));
 for (const sec of data.etic.sections.filter(s=>['B6','B7'].includes(s.code))) {
- const start=rows.findIndex(r=>r[0]===referenceEtic(sec.code));
- assert.ok(start>=0,'Code original '+sec.code+' absent de sa référence interne');
+ const start=rows.findIndex(r=>r[0]===sec.code);
+ assert.ok(start>=0,'Code original '+sec.code+' absent du classeur');
  const end=rows.findIndex((r,i)=>i>start && references.has(r[0]));
  const block=rows.slice(start,end<0?rows.length:end);
  const header=block.findIndex(r=>r[0]==='Compte' && r[5]===(sec.code==='B6'?'Échues non recouvrées':'Échues non payées'));

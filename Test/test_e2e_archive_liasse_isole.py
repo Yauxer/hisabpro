@@ -114,25 +114,22 @@ def test_archive_liasse_finalisation_exports_empreinte_et_immutabilite(applicati
                 page.reload()
                 page.get_by_text('Archive fiscale immuable — version 1', exact=True).wait_for()
                 assert page.get_by_role('button', name='Finaliser', exact=True).count() == 0
-                page.get_by_text("T1 à T25 : numérotation interne HisabPro", exact=False).wait_for()
-                page.get_by_role('button', name='T1 · Bilan', exact=True).click()
-                page.get_by_role('button', name='T2 · CPC', exact=True).click()
-                page.get_by_role('button', name='T3–T25 · ETIC', exact=True).click()
-                page.get_by_text('T3', exact=True).wait_for()
-                page.get_by_text('T8', exact=True).wait_for()
-                page.get_by_text('T25', exact=True).wait_for()
-                assert page.get_by_text('A1 —', exact=False).count() == 1
-                assert page.get_by_text('B2bis —', exact=False).count() == 1
-                assert page.get_by_text('C5 —', exact=False).count() == 1
+                page.get_by_text('Repères A, B et C : codes des tableaux de l\'ETIC', exact=False).wait_for()
+                page.get_by_role('button', name='Bilan', exact=True).click()
+                page.get_by_role('button', name='CPC', exact=True).click()
+                page.get_by_role('button', name='ETIC', exact=True).click()
+                page.get_by_text('A1', exact=True).wait_for()
+                page.get_by_text('B2bis', exact=True).wait_for()
+                page.get_by_text('C5', exact=True).wait_for()
                 with page.expect_download() as pdf:
                     page.get_by_role('button', name='PDF', exact=True).click()
                 pdf_path = tmp_path / 'archive.pdf'; pdf.value.save_as(pdf_path)
                 pdf_text = ' '.join(x.extract_text() or '' for x in PdfReader(pdf_path).pages)
                 assert nom in pdf_text and empreinte in pdf_text
-                assert 'T1 - Bilan - Actif' in pdf_text
-                assert 'T2 - Compte de Produits et Charges' in pdf_text
-                assert 'T3 / A1' in pdf_text and 'T8 / B2bis' in pdf_text and 'T25 / C5' in pdf_text
-                assert 'numérotation interne HisabPro' in pdf_text
+                assert 'Bilan - Actif' in pdf_text
+                assert 'Compte de Produits et Charges' in pdf_text
+                assert 'A1 - ETIC' in pdf_text and 'B2bis - ETIC' in pdf_text and 'C5 - ETIC' in pdf_text
+                assert 'Ce ne sont pas les numéros de tableaux de la DGI' in pdf_text
                 with page.expect_download() as excel:
                     page.get_by_role('button', name='Excel', exact=True).click()
                 excel_path = tmp_path / 'archive.xlsx'; excel.value.save_as(excel_path)
@@ -143,10 +140,10 @@ def test_archive_liasse_finalisation_exports_empreinte_et_immutabilite(applicati
                 assert ('Raison sociale', nom) in synthese
                 assert ('Version archive', 1) in synthese
                 assert ('Empreinte SHA-256', empreinte) in synthese
-                assert 'T1 Bilan Actif' in workbook.sheetnames and 'T1 Bilan Passif' in workbook.sheetnames
-                assert any(row[0] == 'XV' and row[2] == -3000 for row in workbook['T2 CPC'].values)
+                assert 'Bilan Actif' in workbook.sheetnames and 'Bilan Passif' in workbook.sheetnames
+                assert any(row[0] == 'XV' and row[2] == -3000 for row in workbook['CPC'].values)
                 etic_references = {row[0] for row in workbook['ETIC'].values}
-                assert {'T3 / A1', 'T8 / B2bis', 'T25 / C5'} <= etic_references
+                assert {'A1', 'B2bis', 'C5'} <= etic_references
                 assert excel.value.suggested_filename.endswith('_FINAL.xlsx')
                 archive = ok(api.get('/api/etats/liasse/2025/archive'))
                 assert archive['archive']['version'] == 1

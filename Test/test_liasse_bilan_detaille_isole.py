@@ -54,16 +54,14 @@ def test_oracle_pdf_detail_sans_ventilation_arbitraire():
 def test_excel_detail_et_archive_ancienne_reels():
     script = r'''
 const fs=require('fs'), assert=require('assert/strict'), XLSX=require('xlsx');
-const numerotation=JSON.parse(fs.readFileSync('hisabpro-backend/services/liasse_numerotation_interne.json','utf8'));
-const helper=fs.readFileSync('src/utils/liassePresentation.js','utf8').replace(/^import .*\n/,'').replaceAll('export ','');
-const p=new Function('numerotation',helper+'; return {numeroTableau,referenceEtic,NOTE_NUMEROTATION};')(numerotation);
+const NOTE_REPERES=new Function(fs.readFileSync('src/utils/liassePresentation.js','utf8').replaceAll('export ','')+'; return NOTE_REPERES;')();
 const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
 const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
 const capture=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-const fn=new Function('XLSX','numeroTableau','referenceEtic','NOTE_NUMEROTATION','telechargerXlsxAvecLogo',code+';return {exporterExcel,flattenBilan};')(XLSX,p.numeroTableau,p.referenceEtic,p.NOTE_NUMEROTATION,capture.telecharger);
+const fn=new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+';return {exporterExcel,flattenBilan};')(XLSX,NOTE_REPERES,capture.telecharger);
 const data=JSON.parse(fs.readFileSync(0,'utf8')), before=JSON.stringify(data);fn.exporterExcel(data);
 const reloaded=XLSX.read(capture.lire(),{type:'array'});
-const rows=XLSX.utils.sheet_to_json(reloaded.Sheets['T1 Bilan Actif'],{header:1,defval:null});
+const rows=XLSX.utils.sheet_to_json(reloaded.Sheets['Bilan Actif'],{header:1,defval:null});
 assert.deepEqual(rows.find(r=>r[0]==='232').slice(2),[2000,null,null,null]);
 assert.deepEqual(rows.find(r=>r[1]==='TOTAL GÉNÉRAL ACTIF').slice(2),[45000,300,44700,null]);
 assert.ok(rows.find(r=>r[0]==='232')[1].startsWith('    ')); assert.equal(JSON.stringify(data),before);
@@ -113,7 +111,7 @@ def test_api_et_interface_bilan_detaille(application, tmp_path):
                 erreurs, serveur = observer(page, application['api_url'])
                 connexion(page, application['web_url'], email, password)
                 page.goto(application['web_url'] + '/liasse-fiscale')
-                page.get_by_role('button', name='T1 · Bilan', exact=True).click()
+                page.get_by_role('button', name='Bilan', exact=True).click()
                 row = page.locator('tbody tr').filter(has_text='Constructions')
                 row.wait_for()
                 valeurs = row.locator('td').all_text_contents()[2:]
@@ -126,7 +124,7 @@ def test_api_et_interface_bilan_detaille(application, tmp_path):
                 target = tmp_path / 'liasse.xlsx'
                 download.value.save_as(target)
                 from openpyxl import load_workbook
-                ws = load_workbook(target, data_only=True)['T1 Bilan Actif']
+                ws = load_workbook(target, data_only=True)['Bilan Actif']
                 assert next(tuple(r) for r in ws.values if r[0] == '232')[2:] == (2000, None, None, None)
                 assert erreurs == [] and serveur == []
             finally:

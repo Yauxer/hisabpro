@@ -11,7 +11,7 @@ import json
 from sqlalchemy import func
 import models
 
-from services.liasse_service import calculer_bilan, calculer_cpc, calculer_esg
+from services.liasse_service import calculer_bilan, calculer_cpc, calculer_esg, message_comptes_non_repris
 
 
 def montant_import(value, contexte):
@@ -73,7 +73,7 @@ def preparer_balance_liasse(lignes_n, lignes_n1, comptes_autorises):
         bilan = calculer_bilan(source, cpc["resultat_net"])
         esg = calculer_esg(source)
         if abs(bilan["ecart"]) > 0.001 or esg["resultat_net"] != cpc["resultat_net"]:
-            raise ValueError("Balance équilibrée mais états incohérents : vérifier les comptes non couverts ou leur classement ; aucune reclassification automatique.")
+            raise ValueError(" ".join(x for x in ("Balance équilibrée mais états incohérents : vérifier les comptes non couverts ou leur classement ; aucune reclassification automatique.", message_comptes_non_repris(source)) if x))
         technique = any(c.startswith('119') and v['debit'] != v['credit'] for c, v in source.items())
         activite = any(c.startswith(('6', '7')) and v['debit'] != v['credit'] for c, v in source.items())
         if technique and not activite:

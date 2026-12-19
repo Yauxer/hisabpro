@@ -39365,3 +39365,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Appliquer 133 en local ; recette navigateur Paramètres > Apparence des documents ; analyse du modèle de liasse fourni
 
 <!-- CODEX_STEP {"id": "APPARENCE-983", "objectif": "Personnalisation des documents commerciaux (facture, devis, BC, BL, avoir) : couleur, modèle de mise en page (classique, bandeau, sobre), police ; aperçu PDF ; sans changement par défaut", "fichiers": ["hisabpro-backend/133_apparence_documents.sql models.py services/apparence_documents_service.py pdf_generator.py routers/societe.py factures.py commercial.py avoirs.py ops/init_base_test.py src/pages/Parametres*"], "fait": "Apparence des documents commerciaux : couleur (8 teintes ou libre), modèles classique/bandeau/épuré, police Helvetica/Times ; aperçu PDF ; migration 133 (table hors ORM, lecture tolérante sans migration ou sans droits) ; 5 PDF branchés ; init_base_test applique --suivantes au démarrage Render", "tests": "test_apparence983_isole OK ; test_e2e_apparence983 OK ; 20 fichiers backend PDF/logos/migrations/paramètres 235 passed puis 3 régressions corrigées (droits table, ORM retiré) : 25 passed ; 8 fichiers E2E 13 passed + 857 corrigé ; vite build OK", "limites": "Migration 133 à appliquer sur la base locale par l'utilisateur (mot de passe postgres) ; apparence non figée à l'émission (réimpression = apparence courante)", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_983_Apparence_Documents.zip", "prochaine": "Appliquer 133 en local ; recette navigateur Paramètres > Apparence des documents ; analyse du modèle de liasse fourni", "statut": "termine", "date_utc": "2026-12-19T01:07:28+00:00"} -->
+
+## Journal actif — LIASSE-984 — en_cours — 2026-12-19T01:26:15+00:00
+
+- Objectif : Analyse documentaire : comparer le modèle Excel de liasse fourni (structure seulement, aucun chiffre ni nom recopié) à la liasse HisabPro ; rapport d'écarts et étapes priorisées
+- Fichiers : docs/analyse_modele_liasse_984.md
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Structure + formules du classeur, inventaire HisabPro
+
+<!-- CODEX_STEP {"id": "LIASSE-984", "objectif": "Analyse documentaire : comparer le modèle Excel de liasse fourni (structure seulement, aucun chiffre ni nom recopié) à la liasse HisabPro ; rapport d'écarts et étapes priorisées", "fichiers": ["docs/analyse_modele_liasse_984.md"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Structure + formules du classeur, inventaire HisabPro", "statut": "en_cours", "date_utc": "2026-12-19T01:26:15+00:00"} -->
+
+## Journal actif — LIASSE-984 — termine — 2026-12-19T01:32:53+00:00
+
+- Objectif : Analyse documentaire : comparer le modèle Excel de liasse fourni (structure seulement, aucun chiffre ni nom recopié) à la liasse HisabPro ; rapport d'écarts et étapes priorisées
+- Fichiers : docs/analyse_modele_liasse_984.md
+- Accompli / point exact : Rapport docs/analyse_modele_liasse_984.md : 25 onglets comparés, codes EDI du modèle croisés avec le cahier SIMPL-IS 2.0.3 (51/65 présents, tous sur la bonne ligne), défaut 3941 trouvé dans calculer_bilan ; aucun code modifié
+- Tests et preuves : Sondage calculer_bilan / ESG / CPC sur 708 comptes fictifs : écarts uniquement 3941, 1601, 1605 ; contrôle automatique : aucun montant du classeur dans le rapport
+- PostgreSQL réel / navigateur / limites : Annexe DGI de codification et XSD non consultés ; cahier lu sur copie tierce ; classeur client à ne jamais ajouter à git ; rapport non commité
+- ZIP : C:\Users\Y_N_e\hisabpro - GPT - Claude check\HisabPro_984_Analyse_Liasse.zip
+- Prochaine action : Décision utilisateur : corriger 3941 puis étapes 2 à 5 du rapport
+
+<!-- CODEX_STEP {"id": "LIASSE-984", "objectif": "Analyse documentaire : comparer le modèle Excel de liasse fourni (structure seulement, aucun chiffre ni nom recopié) à la liasse HisabPro ; rapport d'écarts et étapes priorisées", "fichiers": ["docs/analyse_modele_liasse_984.md"], "fait": "Rapport docs/analyse_modele_liasse_984.md : 25 onglets comparés, codes EDI du modèle croisés avec le cahier SIMPL-IS 2.0.3 (51/65 présents, tous sur la bonne ligne), défaut 3941 trouvé dans calculer_bilan ; aucun code modifié", "tests": "Sondage calculer_bilan / ESG / CPC sur 708 comptes fictifs : écarts uniquement 3941, 1601, 1605 ; contrôle automatique : aucun montant du classeur dans le rapport", "limites": "Annexe DGI de codification et XSD non consultés ; cahier lu sur copie tierce ; classeur client à ne jamais ajouter à git ; rapport non commité", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_984_Analyse_Liasse.zip", "prochaine": "Décision utilisateur : corriger 3941 puis étapes 2 à 5 du rapport", "statut": "termine", "date_utc": "2026-12-19T01:32:53+00:00"} -->
+
+## Journal actif — LIASSE-985 — en_cours — 2026-12-19T01:33:50+00:00
+
+- Objectif : Bilan : reprendre 3941 ; message clair pour comptes de liaison 160 non soldés ; supprimer la numérotation T1-T25 ambiguë avec la DGI au profit des codes A/B/C
+- Fichiers : hisabpro-backend/services/liasse_service.py liasse_presentation.py liasse_pdf.py src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Recenser usages et tests
+
+<!-- CODEX_STEP {"id": "LIASSE-985", "objectif": "Bilan : reprendre 3941 ; message clair pour comptes de liaison 160 non soldés ; supprimer la numérotation T1-T25 ambiguë avec la DGI au profit des codes A/B/C", "fichiers": ["hisabpro-backend/services/liasse_service.py liasse_presentation.py liasse_pdf.py src/pages/LiasseFiscale.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Recenser usages et tests", "statut": "en_cours", "date_utc": "2026-12-19T01:33:50+00:00"} -->
+
+## Journal actif — LIASSE-985 — termine — 2026-12-19T02:09:25+00:00
+
+- Objectif : Bilan : reprendre 3941 ; message clair pour comptes de liaison 160 non soldés ; supprimer la numérotation T1-T25 ambiguë avec la DGI au profit des codes A/B/C
+- Fichiers : hisabpro-backend/services/liasse_service.py liasse_presentation.py liasse_pdf.py src/pages/LiasseFiscale.jsx
+- Accompli / point exact : 3941 déduit des fournisseurs débiteurs dans liasse_service, livre_inventaire_service et etatsSynthese.js ; comptes non repris (160) nommés dans BILAN_EQUI et l'import de balance ; numéros T1-T25 retirés (écran, PDF, Excel), liasse_numerotation_interne.json supprimé
+- Tests et preuves : test_liasse_bilan985 4 passed (708 comptes, 3 calculs) ; 12 fichiers unitaires 111 passed + 1 échec antérieur (XLSX.writeFile, déjà absent de HEAD) ; 18 fichiers backend 127 passed ; E2E liasse : 16 passed, 3 libellés de test corrigés puis 7 passed, test 589 en échec sous charge puis 3/3 seul ; vite build OK
+- PostgreSQL réel / navigateur / limites : Livre d'inventaire : compte 55/59 de sens anormal (débiteur) reste en écart affiché, antérieur ; suites 805/809/817/839/869 non relancées ; archives existantes inchangées ; classeur client jamais ajouté à git
+- ZIP : C:\Users\Y_N_e\hisabpro - GPT - Claude check\HisabPro_985_Bilan_3941_Reperes.zip
+- Prochaine action : Étape 3 du rapport 984 : détailler CPC, passif, ESG, postes du CPC, immobilisations, amortissements, provisions
+
+<!-- CODEX_STEP {"id": "LIASSE-985", "objectif": "Bilan : reprendre 3941 ; message clair pour comptes de liaison 160 non soldés ; supprimer la numérotation T1-T25 ambiguë avec la DGI au profit des codes A/B/C", "fichiers": ["hisabpro-backend/services/liasse_service.py liasse_presentation.py liasse_pdf.py src/pages/LiasseFiscale.jsx"], "fait": "3941 déduit des fournisseurs débiteurs dans liasse_service, livre_inventaire_service et etatsSynthese.js ; comptes non repris (160) nommés dans BILAN_EQUI et l'import de balance ; numéros T1-T25 retirés (écran, PDF, Excel), liasse_numerotation_interne.json supprimé", "tests": "test_liasse_bilan985 4 passed (708 comptes, 3 calculs) ; 12 fichiers unitaires 111 passed + 1 échec antérieur (XLSX.writeFile, déjà absent de HEAD) ; 18 fichiers backend 127 passed ; E2E liasse : 16 passed, 3 libellés de test corrigés puis 7 passed, test 589 en échec sous charge puis 3/3 seul ; vite build OK", "limites": "Livre d'inventaire : compte 55/59 de sens anormal (débiteur) reste en écart affiché, antérieur ; suites 805/809/817/839/869 non relancées ; archives existantes inchangées ; classeur client jamais ajouté à git", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_985_Bilan_3941_Reperes.zip", "prochaine": "Étape 3 du rapport 984 : détailler CPC, passif, ESG, postes du CPC, immobilisations, amortissements, provisions", "statut": "termine", "date_utc": "2026-12-19T02:09:25+00:00"} -->
