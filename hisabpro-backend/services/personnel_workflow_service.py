@@ -380,6 +380,8 @@ def projection(db,d,ctx,au,fiche=None):
 def lire(db,user,eid,au):
     ctx=autoriser(db,user);d=dossier(db,user['societe_id'],eid);r=projection(db,d,ctx,au)
     if d['date_sortie_approuvee'] and SENSIBLE in ctx['capacites']:r['motif_sortie']=motif_sortie(db,d)
+    from services.personnel_organigramme_service import photos
+    r['photo']=photos(db,user['societe_id'],[eid]).get(eid)
     return r
 
 
@@ -444,9 +446,10 @@ def lister(db,user,au,recherche,statut,decalage,limite,service=None,contrat=None
     total=db.scalar(text('SELECT count(*) FROM personnel_dossiers d JOIN employes e ON e.id=d.employe_id AND e.societe_id=d.societe_id WHERE '+condition),p)
     rows=sql(db,'SELECT d.*,e.nom,e.poste,e.date_embauche,e.email,e.telephone,e.numero_cnss,e.situation_familiale,e.nb_enfants,e.personnes_charge_ir FROM personnel_dossiers d JOIN employes e ON e.id=d.employe_id AND e.societe_id=d.societe_id '
         'WHERE '+condition+' ORDER BY d.cree_at DESC,d.employe_id DESC OFFSET :decalage LIMIT :limite',p).mappings().all()
-    f=fiches(db,user['societe_id'],[d['employe_id'] for d in rows])
+    from services.personnel_organigramme_service import photos
+    ids=[d['employe_id'] for d in rows];f=fiches(db,user['societe_id'],ids);images=photos(db,user['societe_id'],ids)
     return {'total':total,'decalage':decalage,'limite':limite,'services':services(db,user['societe_id']),'synthese':synthese(db,ctx,user['societe_id'],au),
-            'elements':[projection(db,d,ctx,au,f.get(d['employe_id'],{})) for d in rows]}
+            'elements':[{**projection(db,d,ctx,au,f.get(d['employe_id'],{})),'photo':images.get(d['employe_id'])} for d in rows]}
 
 
 def projection_demande(row,ctx,user):

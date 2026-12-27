@@ -54,3 +54,30 @@
 .contenu>.primaire,.contenu>.secondaire {align-self:flex-start}
 .pagination:has(button:first-of-type:disabled):has(button:last-of-type:disabled) button {display:none}
 [role=alert].notice {background:var(--amber-light);color:var(--amber);border-left-color:var(--amber)}
+
+/* Lot 989 : photo, organigramme et candidatures. */
+.personne {display:flex;align-items:center;gap:12px;min-width:0}
+.portrait {display:inline-flex;align-items:center;justify-content:center;flex:0 0 36px;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--blue-light,var(--bg-secondary));color:var(--blue);font-size:12px;font-weight:600}
+.grand {flex-basis:84px;width:84px;height:84px;font-size:24px}
+.photo {display:flex;flex-direction:column;align-items:center;gap:6px}.actionsPhoto {display:flex;flex-direction:column;align-items:center;gap:2px}
+.lienBouton {border:0;background:none;padding:4px 0;color:var(--blue);font-size:12px;cursor:pointer;text-align:left;align-self:flex-start}.lienBouton:hover {text-decoration:underline}.lienBouton:disabled {opacity:.5}
+.actionsPhoto .lienBouton {align-self:center;padding:2px 0}
+.organigramme {overflow-x:auto;padding:4px 0 10px}
+.organigramme ul {list-style:none;display:flex;justify-content:center;margin:0;padding:18px 0 0;position:relative}
+.organigramme>ul {padding-top:0;width:max-content;min-width:100%}
+.organigramme li {display:flex;flex-direction:column;align-items:center;position:relative;padding:18px 8px 0}
+.organigramme>ul>li {padding-top:0}
+.organigramme ul ul::before {content:'';position:absolute;top:0;left:50%;height:18px;border-left:1px solid var(--border-medium)}
+.organigramme ul ul>li::before {content:'';position:absolute;top:0;left:50%;height:18px;border-left:1px solid var(--border-medium)}
+.organigramme ul ul>li::after {content:'';position:absolute;top:0;left:0;right:0;border-top:1px solid var(--border-medium)}
+.organigramme ul ul>li:first-child::after {left:50%}.organigramme ul ul>li:last-child::after {right:50%}.organigramme ul ul>li:only-child::after {display:none}
+.case {display:flex;align-items:center;gap:10px;width:230px;padding:10px 12px;border:1px solid var(--border-medium);border-radius:var(--radius-md);background:var(--bg-primary);font-size:12px}
+.case>div {min-width:0;overflow-wrap:anywhere}.case small {display:block;color:var(--text-secondary);margin-top:2px}
+.nomCase {font-weight:600;font-size:13px;color:var(--text-primary)}.nomCase:hover {color:var(--blue);text-decoration:underline}
+.racine {justify-content:center;background:var(--bg-secondary);font-size:13px}
+@media(min-width:701px){.organigramme ul.pile {flex-direction:column;align-items:center}.organigramme ul.pile::before {display:none}
+  .organigramme ul.pile>li {padding:12px 0 0 30px}.organigramme ul.pile>li:first-child {margin-top:-18px;padding-top:30px}
+  .organigramme ul.pile>li::before {left:20px;height:100%}.organigramme ul.pile>li:last-child::before {height:calc(50% + 6px)}.organigramme ul.pile>li:first-child:last-child::before {height:calc(50% + 15px)}
+  .organigramme ul.pile>li::after,.organigramme ul.pile>li:only-child::after {display:block;top:calc(50% + 6px);left:20px;right:auto;width:10px}.organigramme ul.pile>li:first-child::after {top:calc(50% + 15px);left:20px}}
+@media(max-width:700px){.organigramme>ul {width:auto}.organigramme ul {flex-direction:column;align-items:stretch}.organigramme li,.organigramme ul.pile>li {align-items:stretch;padding:8px 0 0}.case {width:auto}
+  .organigramme ul ul,.organigramme ul.pile {align-items:stretch;padding:0 0 0 14px;margin-left:8px;border-left:1px solid var(--border-medium)}.organigramme ul ul::before,.organigramme ul ul>li::before,.organigramme ul ul>li::after {display:none}}

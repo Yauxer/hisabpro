@@ -28,6 +28,7 @@ PAIE968_MUTATION=re.compile(r'/api/employes/personnel/paie/(?:bulletins(?:/[1-9]
 DOCUMENTS986=re.compile(r'/api/employes/personnel/[1-9][0-9]*/documents(?:/[a-z_]+)?/?\Z')
 ABSENCES987=re.compile(r'/api/employes/personnel/absences(?:/soldes|/[1-9][0-9]*/(?:approuver|refuser|annuler))?/?\Z')
 POINTAGE988=re.compile(r'/api/employes/personnel/pointage(?:/reglages|/[1-9][0-9]*(?:/(?:approuver|annuler))?)?/?\Z')
+CANDIDATURES989=re.compile(r'/api/employes/personnel/(?:organigramme|candidatures(?:/[1-9][0-9]*(?:/(?:supprimer|embaucher|pieces(?:/[1-9][0-9]*(?:/supprimer)?)?))?)?|[1-9][0-9]*/photo(?:/supprimer)?)/?\Z')
 
 def exiger_chemin_personnel(role,request):
     if role!='personnel':return
@@ -40,6 +41,7 @@ def exiger_chemin_personnel(role,request):
     if methode=='GET' and IR_ANNUEL_LECTURE.fullmatch(chemin):return
     if methode=='GET' and IR_ANNUEL_EXPORT.fullmatch(chemin):return
     if methode=='GET' and IR_MENSUEL_LECTURE.fullmatch(chemin):return
+    if methode in ('GET','POST') and CANDIDATURES989.fullmatch(chemin):return
     if methode in ('GET','POST') and POINTAGE988.fullmatch(chemin):return
     if methode in ('GET','POST') and ABSENCES987.fullmatch(chemin):return
     if methode in ('GET','POST') and DOCUMENTS986.fullmatch(chemin):return

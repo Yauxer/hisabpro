@@ -39521,3 +39521,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Etape 5 apres accord : candidatures, organigramme, photo du salarie
 
 <!-- CODEX_STEP {"id": "RH-988", "objectif": "Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée", "fichiers": ["136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx"], "fait": "Pointage mensuel, heures supplementaires (art. 201), jours feries travailles, prime d'anciennete (art. 350) avec reglage et cas particuliers, ajoutes au calcul en un clic et au bulletin ; migration 136 ; tests 893/899/909 corriges ; guides", "tests": "541 unitaires OK ; 988 : 4 isoles et 2 E2E OK ; regressions isolees 877 889 891 893 897 899 901 905 907 909 911 913 915 917 919 921 957 968 974 986 987 OK ; E2E 893 897 899 909 921 968 969 971 975 976 987 OK ; build OK", "limites": "Salaires horaires/journaliers et temps partiel non traites ; conventions a confirmer par le cabinet ; migration 136 non appliquee sur la base locale ; E2E 889 891 901-907 911-919 et suites de restauration non relances", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_988_Pointage_Heures_Sup_Anciennete.zip", "prochaine": "Etape 5 apres accord : candidatures, organigramme, photo du salarie", "statut": "termine", "date_utc": "2026-12-27T23:05:30+00:00"} -->
+
+## Journal actif — RH-989 — en_cours — 2026-12-27T23:06:06+00:00
+
+- Objectif : Étape 5 : candidatures, organigramme, photo du salarié
+- Fichiers : 137 SQL, services/routeurs personnel, Personnel.jsx, composants
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Analyser coffre et fiche salarié puis écrire la migration 137
+
+<!-- CODEX_STEP {"id": "RH-989", "objectif": "Étape 5 : candidatures, organigramme, photo du salarié", "fichiers": ["137 SQL, services/routeurs personnel, Personnel.jsx, composants"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Analyser coffre et fiche salarié puis écrire la migration 137", "statut": "en_cours", "date_utc": "2026-12-27T23:06:06+00:00"} -->
+
+## Journal actif — RH-989 — en_cours — 2026-12-27T23:11:29+00:00
+
+- Objectif : Étape 5 : candidatures, organigramme, photo du salarié
+- Fichiers : 137 SQL, services/routeurs personnel, Personnel.jsx, composants
+- Accompli / point exact : Délibération CNDP 298-AU-2014 lue (art. 3, 4, 6, 7) ; conception : photo réduite en base, organigramme par responsable, candidatures supprimables, CV chiffrés par le coffre
+- Tests et preuves : aucun
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Écrire 137, services, routeurs, écrans
+
+<!-- CODEX_STEP {"id": "RH-989", "objectif": "Étape 5 : candidatures, organigramme, photo du salarié", "fichiers": ["137 SQL, services/routeurs personnel, Personnel.jsx, composants"], "fait": "Délibération CNDP 298-AU-2014 lue (art. 3, 4, 6, 7) ; conception : photo réduite en base, organigramme par responsable, candidatures supprimables, CV chiffrés par le coffre", "tests": "aucun", "limites": "À préciser.", "zip": null, "prochaine": "Écrire 137, services, routeurs, écrans", "statut": "en_cours", "date_utc": "2026-12-27T23:11:29+00:00"} -->
+
+## Journal actif — RH-989 — en_cours — 2026-12-27T23:15:53+00:00
+
+- Objectif : Étape 5 : candidatures, organigramme, photo du salarié
+- Fichiers : 137 SQL, services/routeurs personnel, Personnel.jsx, composants
+- Accompli / point exact : Migration 137, services, routeurs, écrans écrits ; build OK
+- Tests et preuves : test_personnel989_candidatures_isole : 5 OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : E2E 989 en 1440 et 390, régressions, guides, ZIP, commit
+
+<!-- CODEX_STEP {"id": "RH-989", "objectif": "Étape 5 : candidatures, organigramme, photo du salarié", "fichiers": ["137 SQL, services/routeurs personnel, Personnel.jsx, composants"], "fait": "Migration 137, services, routeurs, écrans écrits ; build OK", "tests": "test_personnel989_candidatures_isole : 5 OK", "limites": "À préciser.", "zip": null, "prochaine": "E2E 989 en 1440 et 390, régressions, guides, ZIP, commit", "statut": "en_cours", "date_utc": "2026-12-27T23:15:53+00:00"} -->
+
+## Journal actif — RH-989 — termine — 2026-12-27T23:32:59+00:00
+
+- Objectif : Étape 5 : candidatures, organigramme, photo du salarié
+- Fichiers : 137 SQL, services/routeurs personnel, Personnel.jsx, composants
+- Accompli / point exact : Photo du salarie, organigramme par responsable direct, candidatures avec CV chiffres, embauche en un clic, suppression reelle ; migration 137 ; guides
+- Tests et preuves : 989 : 5 isoles et 2 E2E OK ; 408 unitaires OK ; regressions isolees 877 881 885 957 986 987 988 OK ; E2E 873 879 881 883 887 969 986 987 988 OK ; build OK
+- PostgreSQL réel / navigateur / limites : Coffre RH a configurer pour les CV ; demarches CNDP a la charge de l'employeur ; photos non chiffrees ; migration 137 non appliquee sur la base locale ; autres suites paie et restauration non relancees
+- ZIP : C:\Users\Y_N_e\hisabpro - GPT - Claude check\HisabPro_989_Candidatures_Organigramme_Photo.zip
+- Prochaine action : Apres accord : salaires horaires et journaliers, temps partiel, puis indemnites de fin de contrat
+
+<!-- CODEX_STEP {"id": "RH-989", "objectif": "Étape 5 : candidatures, organigramme, photo du salarié", "fichiers": ["137 SQL, services/routeurs personnel, Personnel.jsx, composants"], "fait": "Photo du salarie, organigramme par responsable direct, candidatures avec CV chiffres, embauche en un clic, suppression reelle ; migration 137 ; guides", "tests": "989 : 5 isoles et 2 E2E OK ; 408 unitaires OK ; regressions isolees 877 881 885 957 986 987 988 OK ; E2E 873 879 881 883 887 969 986 987 988 OK ; build OK", "limites": "Coffre RH a configurer pour les CV ; demarches CNDP a la charge de l'employeur ; photos non chiffrees ; migration 137 non appliquee sur la base locale ; autres suites paie et restauration non relancees", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_989_Candidatures_Organigramme_Photo.zip", "prochaine": "Apres accord : salaires horaires et journaliers, temps partiel, puis indemnites de fin de contrat", "statut": "termine", "date_utc": "2026-12-27T23:32:59+00:00"} -->

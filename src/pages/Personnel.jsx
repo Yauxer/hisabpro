@@ -10,8 +10,11 @@ import PersonnelCoffre,{ConfigurationCoffre,telechargerPiecePrivee} from '../com
 import PersonnelDocuments from '../components/PersonnelDocuments.jsx'
 import PersonnelAbsences from '../components/PersonnelAbsences.jsx'
 import PersonnelPointage from '../components/PersonnelPointage.jsx'
+import PersonnelOrganigramme,{Portrait,PhotoFiche} from '../components/PersonnelOrganigramme.jsx'
+import PersonnelCandidatures from '../components/PersonnelCandidatures.jsx'
 
 const BASE='/personnel-paie'
+const SANS_DATE=/\/(acces|absences|pointage|organigramme|candidatures)$/
 const ETATS={BROUILLON:'Brouillon',A_VALIDER:'À valider',ACTIF:'Actif',SUSPENDU:'Suspendu',SORTI:'Sorti',SOUMIS:'Soumise',APPROUVE:'Approuvée',REJETE:'Rejetée'}
 const NATURES={DOSSIER:'Identité',CONTRAT:'Contrat',REMUNERATION:'Rémunération',SORTIE:'Sortie',BANQUE:'Coordonnées bancaires'}
 const DROITS={'personnel.lire_identite':'Consulter les identités','personnel.lire_remuneration':'Consulter les rémunérations',
@@ -113,20 +116,24 @@ export default function Personnel({indisponible=false}){
   else if(indisponible)corps=<div className={s.notice}><h2>Rubrique à venir</h2><p>Cette rubrique n’est pas encore disponible.</p><Link to={`${BASE}/personnel`} className={s.lien}>Revenir au Personnel</Link></div>
   else if(location.pathname.endsWith('/absences'))corps=<PersonnelAbsences droits={droits} aujourdHui={aujourdHui}/>
   else if(location.pathname.endsWith('/pointage'))corps=<PersonnelPointage droits={droits} aujourdHui={aujourdHui}/>
+  else if(location.pathname.endsWith('/organigramme'))corps=<PersonnelOrganigramme droits={droits} base={`${BASE}/personnel`}/>
+  else if(location.pathname.endsWith('/candidatures'))corps=<PersonnelCandidatures droits={droits} aujourdHui={aujourdHui} Creation={Creation} base={`${BASE}/personnel`}/>
   else if(location.pathname.endsWith('/demandes'))corps=<Demandes droits={droits}/>
   else if(params.employeId)corps=<Fiche key={params.employeId} id={params.employeId} droits={droits}/>
   else corps=<Dossiers droits={droits}/>
   return <div className={s.page}><header className={s.entete}><div><h1>Personnel & Paie</h1><p>{societe?.raison_sociale} · Salariés, contrats et salaires</p></div>
     <button className={s.secondaire} disabled={contexte.chargement} onClick={contexte.recharger}><i className="ti ti-refresh" aria-hidden="true"/>Actualiser</button></header>
     <nav className={s.onglets} aria-label="Rubrique Personnel">
-      <Link className={location.pathname.includes('/personnel')&&!/\/(demandes|acces|absences|pointage)$/.test(location.pathname)?s.actif:''} to={`${BASE}/personnel`}>Salariés</Link>
+      <Link className={location.pathname.includes('/personnel')&&!SANS_DATE.test(location.pathname)&&!location.pathname.endsWith('/demandes')?s.actif:''} to={`${BASE}/personnel`}>Salariés</Link>
       {cap('lire_identite')&&<Link className={location.pathname.endsWith('/demandes')?s.actif:''} to={`${BASE}/demandes`}>Demandes à traiter</Link>}
       {cap('lire_identite')&&<Link className={location.pathname.endsWith('/absences')?s.actif:''} to={`${BASE}/absences`}>Congés & absences</Link>}
       {cap('lire_identite')&&<Link className={location.pathname.endsWith('/pointage')?s.actif:''} to={`${BASE}/pointage`}>Pointage</Link>}
+      {cap('lire_identite')&&<Link className={location.pathname.endsWith('/organigramme')?s.actif:''} to={`${BASE}/organigramme`}>Organigramme</Link>}
+      {cap('lire_identite')&&<Link className={location.pathname.endsWith('/candidatures')?s.actif:''} to={`${BASE}/candidatures`}>Candidatures</Link>}
       {admin&&<Link className={location.pathname.endsWith('/acces')?s.actif:''} to={`${BASE}/acces`}>Habilitations</Link>}
       {contexte.user?.role!=='personnel'&&<Link to="/cnss">Espace historique</Link>}
     </nav><div className={s.contenu} key={contexte.version}>
-      {contexte.acces?.mode==='protege'&&cap('lire_identite')&&!/\/(acces|absences|pointage)$/.test(location.pathname)&&<div className={s.filtres}>
+      {contexte.acces?.mode==='protege'&&cap('lire_identite')&&!SANS_DATE.test(location.pathname)&&<div className={s.filtres}>
         <Champ label="Consulter les conditions au"><input type="date" value={au} onChange={e=>setAu(e.target.value||aujourdHui())}/></Champ>
         <p className={s.discret}>Les propositions restent séparées des conditions approuvées. La création d’un dossier ne génère pas d’écriture comptable.</p>
       </div>}{corps}
@@ -161,7 +168,7 @@ function Dossiers({droits}){
     {droits.ecriture&&droits.cap('proposer')&&<div className={s.actions}><button className={s.secondaire} onClick={()=>setForm('reprise')}>Reprendre une fiche existante</button><button className={s.primaire} onClick={()=>setForm('creation')}>Créer un salarié</button></div>}
   </div><Erreur message={erreurExport}/><Attente lecture={lecture}/>{lecture.data&&<section className={s.carte} aria-label="Liste des salariés"><div className={s.tableau}><table>
     {lecture.data.total>0&&<thead><tr><th>Salarié</th><th>Service</th><th>Statut</th><th>Entrée connue</th><th>Contrat à cette date</th><th>Rémunération</th><th>Fiche</th></tr></thead>}
-    <tbody>{lecture.data.elements.map(d=><tr key={d.employe_id}><td><strong>{d.nom}</strong><small>{d.matricule}{d.poste?` · ${d.poste}`:''}</small></td><td>{d.fiche.service||'—'}</td><td><Badge etat={d.statut}/></td>
+    <tbody>{lecture.data.elements.map(d=><tr key={d.employe_id}><td><div className={s.personne}><Portrait nom={d.nom} photo={d.photo}/><div><strong>{d.nom}</strong><small>{d.matricule}{d.poste?` · ${d.poste}`:''}</small></div></div></td><td>{d.fiche.service||'—'}</td><td><Badge etat={d.statut}/></td>
       <td>{jour(d.date_embauche)}</td><td>{d.contrat?.type_contrat||'À confirmer'}</td><td>{d.remuneration_masquee?'Masquée':montant(d.remuneration?.montant)}</td>
       <td><Link className={s.lien} to={`${BASE}/personnel/${d.employe_id}`} aria-label={`Consulter ${d.nom}`}>Consulter</Link></td></tr>)}</tbody>
   </table></div>{!lecture.data.total&&filtre&&<p className={s.vide}>Aucun salarié ne correspond à cette recherche.</p>}{!lecture.data.total&&!filtre&&<EtatVide icone="ti-users" titre="Ajoutez vos salariés" action={droits.ecriture&&droits.cap('proposer')?'Ajouter mon premier salarié':null} onAction={()=>setForm('creation')} action2={droits.ecriture&&droits.cap('proposer')?'Reprendre un salarié déjà enregistré':null} onAction2={()=>setForm('reprise')}>Aucun dossier salarié. Chaque salarié a une fiche avec son contrat et son salaire : c’est la base de la paie. Si vos salariés existent déjà dans HisabPro, reprenez-les au lieu de les ressaisir.</EtatVide>}
@@ -170,9 +177,9 @@ function Dossiers({droits}){
   </>
 }
 
-function Creation({reprise,onFermer,onSucces,droits}){
+function Creation({reprise,onFermer,onSucces,droits,initial,creer=personnelAPI.creer}){
   const options=useLecture(()=>personnelAPI.options(),[])
-  const [val,setVal]=useState({nom:'',poste:'',matricule:'',employe_id:'',beneficiaire:'',reference_beneficiaire:'',motif:''})
+  const [val,setVal]=useState({nom:'',poste:'',matricule:'',employe_id:'',beneficiaire:'',reference_beneficiaire:'',motif:'',...initial})
   const [atteste,setAtteste]=useState(false)
   useEffect(()=>{const m=options.data?.matricule_suggere;if(m)setVal(p=>p.matricule?p:{...p,matricule:m})},[options.data])
   const champ=(nom,label,props={})=><Champ label={label}><input {...props} value={val[nom]} onChange={e=>setVal(p=>({...p,[nom]:e.target.value}))}/></Champ>
@@ -181,7 +188,7 @@ function Creation({reprise,onFermer,onSucces,droits}){
     const data={motif:val.motif,reference_beneficiaire:val.reference_beneficiaire,beneficiaire_sans_compte_confirme:val.beneficiaire==='sans',
       ...(val.beneficiaire!=='sans'?{utilisateur_beneficiaire_id:Number(val.beneficiaire)}:{})}
     if(val.beneficiaire==='sans'&&!atteste)throw new Error('Confirmez que le salarié ne possède pas de compte dans cette société.')
-    const r=reprise?await personnelAPI.reprendre({...data,employe_id:Number(val.employe_id)}):await personnelAPI.creer({...data,nom:val.nom,poste:val.poste||null,matricule:val.matricule,...champsPersonnels(val,droits)})
+    const r=reprise?await personnelAPI.reprendre({...data,employe_id:Number(val.employe_id)}):await creer({...data,nom:val.nom,poste:val.poste||null,matricule:val.matricule,...champsPersonnels(val,droits)})
     await onSucces(r)
   }}><Attente lecture={options}/><p className={s.discret}>Le dossier commence au brouillon. Contrat et rémunération seront proposés et approuvés séparément.</p>
     {reprise?<Champ label="Fiche historique"><select required value={val.employe_id} onChange={e=>setVal(p=>({...p,employe_id:e.target.value}))}><option value="">Choisir une fiche</option>
@@ -202,7 +209,7 @@ function Fiche({id,droits}){
   const [form,setForm]=useState(false),[onglet,setOnglet]=useState('demandes')
   const d=lecture.data
   return <><Link className={s.lien} to={`${BASE}/personnel`}>← Tous les salariés</Link><Attente lecture={lecture}/>{d&&<>
-    <section className={s.carte}><div className={s.titreFiche}><div><h2>{d.nom}</h2><p>{d.matricule} · {d.poste||'Poste non renseigné'}</p></div><Badge etat={d.statut}/>
+    <section className={s.carte}><div className={s.titreFiche}><div className={s.personne}><PhotoFiche dossier={d} droits={droits}/><div><h2>{d.nom}</h2><p>{d.matricule} · {d.poste||'Poste non renseigné'}</p></div></div><Badge etat={d.statut}/>
       {droits.ecriture&&droits.cap('proposer')&&d.statut!=='SORTI'&&<button className={s.primaire} onClick={()=>setForm(true)}>Proposer une modification</button>}</div>
       <div className={s.grille}><div><h3>Contrat au {jour(droits.au)}</h3><p>{d.contrat?.type_contrat||'À confirmer'}</p><small>Début : {jour(d.contrat?.date_debut)} · Fin : {jour(d.contrat?.date_fin)}</small></div>
         <div><h3>Rémunération contractuelle</h3><p className={s.montant}>{d.remuneration_masquee?'Masquée':montant(d.remuneration?.montant)}</p><small>{d.remuneration?.periodicite||'Montant approuvé à confirmer'} · Effet : {jour(d.remuneration?.date_effet)}</small></div>
