@@ -41,6 +41,15 @@
 @media(max-width:1100px){.grille {grid-template-columns:repeat(2,minmax(0,1fr))}.barre>.actions {width:100%}}
 @media(max-width:700px){.entete {padding:14px;align-items:flex-start;flex-wrap:wrap}.entete h1 {font-size:18px}.contenu {padding:14px}.onglets {padding:0 8px}.onglets a,.onglets button {padding:10px 6px}.grille,.formulaire .grille {grid-template-columns:1fr}.carte {padding:12px}.barre {align-items:stretch}.barre>.champ,.barre>.recherche {width:100%}.tableau table {min-width:570px}.actions .primaire,.actions .secondaire {white-space:normal}.pagination {gap:6px}}
 
+/* Lot 986 : indicateurs, documents et articles. */
+.tuiles {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;flex-shrink:0}
+.tuiles>div {border:1px solid var(--border-light);border-radius:var(--radius-lg);background:var(--bg-primary);padding:14px 16px}
+.tuiles span {display:block;font-size:12px;color:var(--text-secondary)}.tuiles strong {display:block;margin-top:5px;font-size:19px;font-variant-numeric:tabular-nums}
+.documents {list-style:none;margin:12px 0}.documents li {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--border-light);font-size:13px}
+.documents small {display:block;margin-top:3px;font-size:12px;color:var(--text-secondary)}
+.article {display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--border-light);padding-bottom:14px}.article>button {align-self:flex-start}
+@media(max-width:700px){.tuiles {grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 /* Lot 972 : bouton principal à sa taille, pagination masquée quand une seule page. */
 .contenu>.primaire,.contenu>.secondaire {align-self:flex-start}
 .pagination:has(button:first-of-type:disabled):has(button:last-of-type:disabled) button {display:none}

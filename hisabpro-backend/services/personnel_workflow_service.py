@@ -16,11 +16,18 @@ SENSIBLE='personnel.lire_identifiants_sensibles'
 CHAMPS_FISCAUX=('situation_familiale','nb_enfants','personnes_charge_ir')
 CHAMPS_PERSONNELS=('date_embauche','email','telephone','numero_cnss',*CHAMPS_FISCAUX)
 REGIMES=('regime_amo','regime_retraite','regime_mutuelle')
+# Lot 986 : fiche complétée, table personnel_fiches (migration 134).
+FICHE_SENSIBLE=('cin','date_naissance','lieu_naissance','nationalite','adresse','ville')
+FICHE_LIBRE=('civilite','service','categorie','qualification')
+CHAMPS_FICHE=FICHE_LIBRE+FICHE_SENSIBLE
+IDENTIFIANTS=('numero_cnss',)+FICHE_SENSIBLE+('motif_sortie',)
 
 
 def exiger_donnees_identite(ctx,contenu):
     if 'numero_cnss' in contenu and SENSIBLE not in ctx['capacites']:
         raise HTTPException(403,'Habilitation identifiants sensibles requise pour le numéro CNSS.')
+    if any(k in contenu for k in IDENTIFIANTS) and SENSIBLE not in ctx['capacites']:
+        raise HTTPException(403,'Habilitation identifiants sensibles requise pour la CIN, la naissance, l’adresse ou le motif de sortie.')
     if any(k in contenu for k in CHAMPS_FISCAUX) and REMUNERATION not in ctx['capacites']:
         raise HTTPException(403,'Habilitation rémunération requise pour les données fiscales personnelles.')
 
@@ -32,7 +39,18 @@ def exiger_regimes(ctx,contenu):
 
 def donnees_saisies(data):
     valeurs=data.model_dump(mode='json')
-    return {k:valeurs[k] for k in CHAMPS_PERSONNELS if k in data.model_fields_set}
+    return {k:valeurs[k] for k in CHAMPS_PERSONNELS+CHAMPS_FICHE if k in data.model_fields_set}
+
+
+def fiches_installees(db):
+    return bool(db.scalar(text("SELECT to_regclass('public.personnel_fiches') IS NOT NULL")))
+
+
+def fiches(db,sid,ids):
+    """Compléments approuvés par salarié ; {} si la migration 134 est absente."""
+    if not ids or not fiches_installees(db):return {}
+    rows=sql(db,'SELECT employe_id,'+','.join(CHAMPS_FICHE)+' FROM personnel_fiches WHERE societe_id=:s AND employe_id=ANY(:i)',{'s':sid,'i':list(ids)}).mappings().all()
+    return {r['employe_id']:{k:r[k] for k in CHAMPS_FICHE} for r in rows}
 
 
 def sql(db,commande,params=None):
@@ -116,6 +134,8 @@ def verifier_beneficiaire(db,sid,data):
 def ajouter_demande(db,user,d,nature,contenu,motif):
     if not d['reference_beneficiaire'] or not (d['utilisateur_beneficiaire_id'] is not None or d['beneficiaire_sans_compte_confirme']):
         raise HTTPException(409,'Lien bénéficiaire à attester avant de proposer une opération.')
+    if nature=='DOSSIER' and any(k in contenu for k in CHAMPS_FICHE) and not fiches_installees(db):
+        raise HTTPException(503,'Installer la migration134 avant de compléter la fiche du salarié.')
     i=sql(db,'INSERT INTO personnel_demandes(societe_id,employe_id,nature,revision_attendue,prepare_par,beneficiaire_snapshot,motif) '
         'VALUES(:s,:e,:n,:r,:u,:b,:m) RETURNING id',{'s':user['societe_id'],'e':d['employe_id'],'n':nature,
         'r':d['revision'],'u':user['id'],'b':d['utilisateur_beneficiaire_id'],'m':motif}).scalar_one()
@@ -230,6 +250,9 @@ def proposer(db,user,eid,data):
     if data.nature=='DOSSIER':
         c={'nom':c['nom'],'poste':c['poste'],**donnees_saisies(data.contenu)}
         exiger_donnees_identite(ctx,c)
+    if data.nature=='SORTIE':
+        if c.get('motif_sortie') is None:c.pop('motif_sortie',None)
+        exiger_donnees_identite(ctx,c)
     verifier_contenu(db,d,data.nature,c)
     return ajouter_demande(db,user,d,data.nature,c,data.motif)
 
@@ -250,7 +273,7 @@ def soumettre(db,user,i,data):
     if r['prepare_par']!=user['id']:raise HTTPException(403,'Seul le préparateur peut soumettre sa demande.')
     if r['statut']!='BROUILLON' or r['revision_attendue']!=d['revision']:raise HTTPException(409,'Demande déjà soumise ou périmée.')
     if r['nature']=='REMUNERATION' and REMUNERATION not in ctx['capacites']:raise HTTPException(403,'Lecture rémunération requise.')
-    if r['nature']=='DOSSIER':exiger_donnees_identite(ctx,r['contenu'])
+    if r['nature'] in {'DOSSIER','SORTIE'}:exiger_donnees_identite(ctx,r['contenu'])
     if r['nature']=='CONTRAT':exiger_regimes(ctx,r['contenu'])
     if r['nature']=='BANQUE':
         from services.personnel_coffre_service import verifier_action_banque
@@ -272,7 +295,7 @@ def decider(db,user,i,data,*,approuver=True):
     if (user['id']==r['prepare_par'] and not validation_unique(db,user['societe_id'])) or user['id'] in {r['beneficiaire_snapshot'],d['utilisateur_beneficiaire_id']}:
         raise HTTPException(403,'Préparateur et bénéficiaire ne peuvent pas approuver ou rejeter leur propre demande.')
     if r['nature']=='REMUNERATION' and REMUNERATION not in ctx['capacites']:raise HTTPException(403,'Lecture rémunération requise pour la décision.')
-    if r['nature']=='DOSSIER':exiger_donnees_identite(ctx,r['contenu'])
+    if r['nature'] in {'DOSSIER','SORTIE'}:exiger_donnees_identite(ctx,r['contenu'])
     if r['nature']=='CONTRAT':exiger_regimes(ctx,r['contenu'])
     if r['nature']=='BANQUE':
         from services.personnel_coffre_service import verifier_action_banque
@@ -293,6 +316,14 @@ def decider(db,user,i,data,*,approuver=True):
                 if champ in r['contenu']:
                     sql(db,f'UPDATE employes SET {champ}=:v WHERE id=:e AND societe_id=:s',
                         {'v':r['contenu'][champ],'e':d['employe_id'],'s':user['societe_id']})
+            complements={k:r['contenu'][k] for k in CHAMPS_FICHE if k in r['contenu']}
+            if complements:
+                if not fiches_installees(db):raise HTTPException(503,'Installer la migration134 avant de compléter la fiche du salarié.')
+                cols=list(complements)
+                sql(db,'INSERT INTO personnel_fiches(employe_id,societe_id,'+','.join(cols)+') VALUES(:e,:s,'+
+                    ','.join('CAST(:date_naissance AS date)' if k=='date_naissance' else ':'+k for k in cols)+') ON CONFLICT(employe_id,societe_id) DO UPDATE SET '+
+                    ','.join(f'{k}=EXCLUDED.{k}' for k in cols)+',modifie_at=clock_timestamp()',
+                    {**complements,'e':d['employe_id'],'s':user['societe_id']})
             statut='ACTIF'
         elif r['nature'] in {'CONTRAT','REMUNERATION'}:
             table='personnel_contrats_versions' if r['nature']=='CONTRAT' else 'personnel_remunerations_versions'
@@ -312,7 +343,8 @@ def decider(db,user,i,data,*,approuver=True):
     return {'id':i,'statut':etat,'employe_id':d['employe_id'],'revision':rev}
 
 
-def projection(db,d,ctx,au):
+def projection(db,d,ctx,au,fiche=None):
+    if fiche is None:fiche=fiches(db,d['societe_id'],[d['employe_id']]).get(d['employe_id'],{})
     p={'s':d['societe_id'],'e':d['employe_id'],'d':au}
     c=sql(db,"SELECT c.id,c.version,c.type_contrat,c.date_effet,c.date_debut,c.date_fin,"+
         ','.join("to_jsonb(v)->>'"+k+"' AS "+k for k in REGIMES)+
@@ -337,6 +369,8 @@ def projection(db,d,ctx,au):
         'date_embauche':d['date_embauche'],'email':d['email'],'telephone':d['telephone'],'numero_cnss':d['numero_cnss'] if SENSIBLE in ctx['capacites'] else None,
         'cnss_masque':SENSIBLE not in ctx['capacites'],
         'donnees_fiscales':{k:d[k] for k in CHAMPS_FISCAUX} if REMUNERATION in ctx['capacites'] else None,
+        'fiche':{k:fiche.get(k) if k in FICHE_LIBRE or SENSIBLE in ctx['capacites'] else None for k in CHAMPS_FICHE},
+        'fiche_masquee':SENSIBLE not in ctx['capacites'],
         'origine':d['origine'],'statut':statut,'revision':d['revision'],'au':au,'date_sortie_approuvee':d['date_sortie_approuvee'],
         'contrat':dict(c) if c else None,'remuneration':salaire,'remuneration_masquee':REMUNERATION not in ctx['capacites'],
         'dossier_complet_a_date':statut=='ACTIF' and c is not None and r is not None,
@@ -344,8 +378,14 @@ def projection(db,d,ctx,au):
 
 
 def lire(db,user,eid,au):
-    ctx=autoriser(db,user)
-    return projection(db,dossier(db,user['societe_id'],eid),ctx,au)
+    ctx=autoriser(db,user);d=dossier(db,user['societe_id'],eid);r=projection(db,d,ctx,au)
+    if d['date_sortie_approuvee'] and SENSIBLE in ctx['capacites']:r['motif_sortie']=motif_sortie(db,d)
+    return r
+
+
+def motif_sortie(db,d):
+    return db.scalar(text("SELECT p.contenu->>'motif_sortie' FROM personnel_demandes x JOIN personnel_demandes_details p ON p.demande_id=x.id "
+        "WHERE x.societe_id=:s AND x.employe_id=:e AND x.nature='SORTIE' AND x.statut='APPROUVE' ORDER BY x.id DESC LIMIT 1"),{'s':d['societe_id'],'e':d['employe_id']})
 
 
 def options_saisie(db,user):
@@ -358,29 +398,65 @@ def options_saisie(db,user):
         "WHEN EXISTS(SELECT 1 FROM employes x WHERE x.societe_id=e.societe_id AND x.id<>e.id AND hisabpro_personnel_matricule(x.matricule)=hisabpro_personnel_matricule(e.matricule)) "
         "THEN 'Matricule ambigu' ELSE NULL END AS blocage FROM employes e LEFT JOIN personnel_dossiers d ON d.employe_id=e.id AND d.societe_id=e.societe_id "
         "WHERE e.societe_id=:s AND d.employe_id IS NULL ORDER BY e.created_at DESC,e.id DESC",p).mappings().all()
-    return {'beneficiaires':[dict(c) for c in comptes],'historiques':[dict(e) for e in historiques]}
+    annee=date.today().year
+    dernier=db.scalar(text("SELECT max(substring(matricule from '^SAL-[0-9]{4}-([0-9]{1,6})$')::integer) FROM employes WHERE societe_id=:s"),p) or 0
+    return {'matricule_suggere':f'SAL-{annee}-{dernier+1:04d}','services':services(db,user['societe_id']),'beneficiaires':[dict(c) for c in comptes],'historiques':[dict(e) for e in historiques]}
 
 
-def lister(db,user,au,recherche,statut,decalage,limite):
-    ctx=autoriser(db,user)
-    condition="d.societe_id=:s AND (:q='' OR e.nom ILIKE :like OR d.matricule_cle ILIKE :like)"
+def services(db,sid):
+    return [r for r in db.scalars(text("SELECT DISTINCT service FROM personnel_fiches WHERE societe_id=:s AND btrim(coalesce(service,''))<>'' ORDER BY service"),{'s':sid})] if fiches_installees(db) else []
+
+
+ETAT_A_DATE="(CASE WHEN d.date_sortie_approuvee<=:au THEN 'SORTI' WHEN d.statut='SORTI' AND :au<d.date_sortie_approuvee THEN 'ACTIF' ELSE d.statut END)"
+
+
+def synthese(db,ctx,sid,au):
+    """Effectifs à la date ; masse salariale = salaires mensuels approuvés des salariés actifs."""
+    p={'s':sid,'au':au}
+    r=dict(sql(db,"SELECT count(*) AS total,count(*) FILTER(WHERE "+ETAT_A_DATE+"='ACTIF') AS actifs,"
+        "count(*) FILTER(WHERE d.statut IN ('BROUILLON','A_VALIDER')) AS a_valider,"
+        "count(*) FILTER(WHERE date_trunc('month',d.date_sortie_approuvee)=date_trunc('month',CAST(:au AS date))) AS sorties_mois "
+        'FROM personnel_dossiers d WHERE d.societe_id=:s',p).mappings().one())
+    r['masse_mensuelle']=None
+    if REMUNERATION in ctx['capacites']:
+        r['masse_mensuelle']=format(db.scalar(text("SELECT coalesce(sum(r.montant),0) FROM personnel_dossiers d JOIN personnel_contrats_periodes c "
+            'ON c.societe_id=d.societe_id AND c.employe_id=d.employe_id AND c.date_effet<=:au AND (c.date_fin_effet_exclue IS NULL OR :au<c.date_fin_effet_exclue) '
+            'AND c.date_debut<=:au AND (c.date_fin IS NULL OR :au<=c.date_fin) JOIN personnel_remunerations_periodes r ON r.contrat_version_id=c.id AND r.societe_id=d.societe_id '
+            'AND r.employe_id=d.employe_id AND r.date_effet<=:au AND (r.date_fin_effet_exclue IS NULL OR :au<r.date_fin_effet_exclue) '
+            "WHERE d.societe_id=:s AND r.periodicite='mensuelle' AND "+ETAT_A_DATE+"='ACTIF'"),p),'.2f')
+    return r
+
+
+def lister(db,user,au,recherche,statut,decalage,limite,service=None,contrat=None):
+    ctx=autoriser(db,user);installe=fiches_installees(db)
+    cin=" OR EXISTS(SELECT 1 FROM personnel_fiches f WHERE f.employe_id=d.employe_id AND f.societe_id=d.societe_id AND f.cin ILIKE :like)" if installe and SENSIBLE in ctx['capacites'] else ''
+    condition="d.societe_id=:s AND (:q='' OR e.nom ILIKE :like OR d.matricule_cle ILIKE :like"+cin+")"
     p={'s':user['societe_id'],'q':recherche or '','like':'%'+(recherche or '')+'%','decalage':decalage,'limite':limite,'au':au,'st':statut}
     if statut:
-        condition+=" AND (CASE WHEN d.date_sortie_approuvee<=:au THEN 'SORTI' WHEN d.statut='SORTI' AND :au<d.date_sortie_approuvee THEN 'ACTIF' ELSE d.statut END)=:st"
+        condition+=' AND '+ETAT_A_DATE+'=:st'
+    if service:
+        condition+=' AND EXISTS(SELECT 1 FROM personnel_fiches f WHERE f.employe_id=d.employe_id AND f.societe_id=d.societe_id AND f.service=:service)' if installe else ' AND false'
+        p['service']=service
+    if contrat:
+        condition+=(' AND EXISTS(SELECT 1 FROM personnel_contrats_periodes c WHERE c.societe_id=d.societe_id AND c.employe_id=d.employe_id AND upper(btrim(c.type_contrat))=upper(btrim(:contrat)) '
+            'AND c.date_effet<=:au AND (c.date_fin_effet_exclue IS NULL OR :au<c.date_fin_effet_exclue) AND c.date_debut<=:au AND (c.date_fin IS NULL OR :au<=c.date_fin))')
+        p['contrat']=contrat
     total=db.scalar(text('SELECT count(*) FROM personnel_dossiers d JOIN employes e ON e.id=d.employe_id AND e.societe_id=d.societe_id WHERE '+condition),p)
     rows=sql(db,'SELECT d.*,e.nom,e.poste,e.date_embauche,e.email,e.telephone,e.numero_cnss,e.situation_familiale,e.nb_enfants,e.personnes_charge_ir FROM personnel_dossiers d JOIN employes e ON e.id=d.employe_id AND e.societe_id=d.societe_id '
         'WHERE '+condition+' ORDER BY d.cree_at DESC,d.employe_id DESC OFFSET :decalage LIMIT :limite',p).mappings().all()
-    return {'total':total,'decalage':decalage,'limite':limite,'elements':[projection(db,d,ctx,au) for d in rows]}
+    f=fiches(db,user['societe_id'],[d['employe_id'] for d in rows])
+    return {'total':total,'decalage':decalage,'limite':limite,'services':services(db,user['societe_id']),'synthese':synthese(db,ctx,user['societe_id'],au),
+            'elements':[projection(db,d,ctx,au,f.get(d['employe_id'],{})) for d in rows]}
 
 
 def projection_demande(row,ctx,user):
     r=dict(row)
     financier=r['nature']=='REMUNERATION'
     r['champs_masques']=[]
-    if r['nature']=='DOSSIER' and r['contenu']:
+    if r['nature'] in {'DOSSIER','SORTIE'} and r['contenu']:
         c=dict(r['contenu'])
         masques=([k for k in CHAMPS_FISCAUX if k in c] if REMUNERATION not in ctx['capacites'] else [])
-        if SENSIBLE not in ctx['capacites'] and 'numero_cnss' in c:masques.append('numero_cnss')
+        if SENSIBLE not in ctx['capacites']:masques+=[k for k in IDENTIFIANTS if k in c]
         for k in masques:c[k]=None
         r['contenu']=c;r['champs_masques']=masques
         if masques:
@@ -430,7 +506,7 @@ def historique(db,user,eid,decalage,limite):
     p={'s':user['societe_id'],'e':eid,'decalage':decalage,'limite':limite}
     rows=sql(db,"SELECT e.*,d.nature AS nature_demande,u.nom AS auteur_nom,"
         "coalesce(p.contenu ?| ARRAY['situation_familiale','nb_enfants','personnes_charge_ir'],false) AS identite_financiere,"
-        "coalesce(p.contenu ?| ARRAY['numero_cnss','regime_amo','regime_retraite','regime_mutuelle'],false) AS identite_sensible "
+        "coalesce(p.contenu ?| ARRAY['numero_cnss','regime_amo','regime_retraite','regime_mutuelle','cin','date_naissance','lieu_naissance','nationalite','adresse','ville','motif_sortie'],false) AS identite_sensible "
         'FROM personnel_evenements e LEFT JOIN personnel_demandes d ON d.id=e.demande_id AND d.societe_id=e.societe_id LEFT JOIN utilisateurs u ON u.id=e.auteur_id '
         'LEFT JOIN personnel_demandes_details p ON p.demande_id=d.id AND p.societe_id=d.societe_id '
         'WHERE e.societe_id=:s AND e.employe_id=:e ORDER BY e.id DESC OFFSET :decalage LIMIT :limite',p).mappings().all()

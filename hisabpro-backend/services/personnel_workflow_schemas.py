@@ -19,6 +19,25 @@ class DonneesPersonnelles(Base):
     nb_enfants: int|None=Field(default=None,ge=0,le=2147483647,strict=True)
     # Même borne technique que la colonne080 existante ;aucun calcul IR ici.
     personnes_charge_ir: int|None=Field(default=None,ge=0,le=6,strict=True)
+    # Lot 986 (migration 134) : fiche complète ; stockée hors de la table historique.
+    civilite: Literal['M','MME']|None=None
+    cin: str|None=Field(default=None,max_length=20)
+    date_naissance: date|None=None
+    lieu_naissance: str|None=Field(default=None,max_length=120)
+    nationalite: str|None=Field(default=None,max_length=80)
+    adresse: str|None=Field(default=None,max_length=300)
+    ville: str|None=Field(default=None,max_length=100)
+    service: str|None=Field(default=None,max_length=120)
+    categorie: str|None=Field(default=None,max_length=80)
+    qualification: str|None=Field(default=None,max_length=120)
+
+    @field_validator('date_naissance',mode='before')
+    @classmethod
+    def naissance_passee(cls,v):
+        d=None if v is None else RemunerationVersion.valider_date(v)
+        if d is not None and (d if isinstance(d,date) else date.fromisoformat(d))>=date.today():
+            raise ValueError('Date de naissance passée requise.')
+        return d
 
     @field_validator('date_embauche',mode='before')
     @classmethod
@@ -83,6 +102,7 @@ class Salaire(RemunerationVersion):
 
 class Sortie(Base):
     date_sortie: date
+    motif_sortie: str|None=Field(default=None,min_length=1,max_length=120)
     reference_justificatif: str=Field(min_length=1,max_length=200)
     @field_validator('date_sortie',mode='before')
     @classmethod

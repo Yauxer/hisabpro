@@ -1,11 +1,12 @@
 """API de dossiers sous capacités, avec profil Personnel cloisonné ;aucun calcul de paie."""
 from datetime import date
 from typing import Literal
-from fastapi import APIRouter,Depends,Query
+from fastapi import APIRouter,Depends,Query,Response
 from sqlalchemy.orm import Session
 from database import get_db
 from auth import get_current_user,requiert_personnel_ecriture
 from services import personnel_workflow_service as service
+from services import personnel_documents_service as documents_rh
 from services.personnel_workflow_schemas import Creation,Reprise,Proposition,Revision,Decision
 
 router=APIRouter(prefix='/personnel',tags=['Personnel : dossiers et approbations'])
@@ -26,9 +27,10 @@ router.include_router(bulletins_router)
 @router.get('')
 def lister(au: date=Query(default_factory=date.today),recherche: str|None=Query(None,max_length=150),
            statut: Literal['BROUILLON','A_VALIDER','ACTIF','SUSPENDU','SORTI']|None=None,
+           service_nom: str|None=Query(None,alias='service',max_length=120),contrat: str|None=Query(None,max_length=40),
            decalage: int=Query(0,ge=0),limite: int=Query(25,ge=1,le=100),
            user=Depends(get_current_user),db: Session=Depends(get_db)):
-    return service.lister(db,user,au,recherche,statut,decalage,limite)
+    return service.lister(db,user,au,recherche,statut,decalage,limite,service_nom,contrat)
 
 
 @router.post('',status_code=201)
@@ -80,6 +82,18 @@ def approuver(ident: int,data: Decision,user=Depends(requiert_personnel_ecriture
 @router.post('/demandes/{ident}/rejeter')
 def rejeter(ident: int,data: Decision,user=Depends(requiert_personnel_ecriture),db: Session=Depends(get_db)):
     return service.decider(db,user,ident,data,approuver=False)
+
+
+@router.get('/{employe_id}/documents')
+def documents(employe_id: int,user=Depends(get_current_user),db: Session=Depends(get_db)):
+    return documents_rh.options(db,user,employe_id)
+
+
+@router.post('/{employe_id}/documents/{type_document}')
+def generer_document(employe_id: int,type_document: documents_rh.TypeDocument,data: documents_rh.Demande,
+                     user=Depends(requiert_personnel_ecriture),db: Session=Depends(get_db)):
+    pdf,nom=documents_rh.generer(db,user,employe_id,type_document,data)
+    return Response(pdf,media_type='application/pdf',headers={'Content-Disposition':f'attachment; filename="{nom}"','Cache-Control':'no-store'})
 
 
 @router.get('/{employe_id}/historique')

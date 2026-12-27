@@ -1,6 +1,6 @@
 # HisabPro — Mode d'emploi
 
-*Version du 11 novembre 2026. Ce guide décrit les écrans tels qu'ils existent aujourd'hui dans l'application.*
+*Version du 27 décembre 2026. Ce guide décrit les écrans tels qu'ils existent aujourd'hui dans l'application.*
 
 HisabPro regroupe trois modules, accessibles depuis le menu de gauche :
 
@@ -320,6 +320,9 @@ Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté
 ### 5.3 Personnel
 
 - **Salariés** : fiche, contrat, rémunération, date d'entrée, n° CNSS, situation familiale et **personnes à charge** (indispensable pour l'IR). Chaque modification est une **demande** qui doit être validée (par une autre personne, ou par vous-même en validation unique).
+- **Fiche complète** : civilité, CIN, date et lieu de naissance, nationalité, adresse, service, catégorie et qualification. Le matricule est proposé automatiquement et reste modifiable. La CIN, la naissance, l'adresse et le motif de sortie sont réservés aux personnes autorisées à voir les identifiants sensibles.
+- **Liste des salariés** : effectif, salariés actifs, sorties du mois et total des salaires de base mensuels ; recherche par nom, matricule ou CIN ; filtres par statut, service et contrat ; **Exporter en Excel**.
+- **Documents à imprimer** (sur la fiche) : attestations de travail, de salaire, d'ancienneté et de présence, certificat de travail, contrat de travail. Si une information manque, HisabPro indique laquelle au lieu de l'inventer. Le certificat n'est disponible qu'après la sortie du salarié. Le contrat est un **modèle à adapter** : complétez les passages « [À COMPLÉTER…] », modifiez, ajoutez ou retirez des articles, puis faites-le relire avant signature.
 - **Reprendre un salarié déjà enregistré** : reprend une fiche existante sans tout ressaisir.
 - **Demandes à traiter** : les modifications en attente de validation.
 - **Habilitations** (administrateur) : qui peut voir l'identité, voir les salaires, préparer, valider ; mode de validation.

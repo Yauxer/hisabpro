@@ -148,6 +148,8 @@ export const personnelAPI = {
   lister(params) { return request('GET',`${PERSONNEL}?${new URLSearchParams(params)}`) },
   lire(id, au) { return request('GET',`${PERSONNEL}/${id}?${new URLSearchParams({au})}`) },
   options() { return request('GET',`${PERSONNEL}/options`) },
+  documentsRH(id) { return request('GET',`${PERSONNEL}/${id}/documents`) },
+  genererDocumentRH(id,type,data) { return downloadRequest(`${PERSONNEL}/${id}/documents/${type}`,data) },
   creer(data) { return request('POST',PERSONNEL,data) },
   reprendre(data) { return request('POST',`${PERSONNEL}/reprises`,data) },
   proposer(id,data) { return request('POST',`${PERSONNEL}/${id}/modifications`,data) },
