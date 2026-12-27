@@ -1,11 +1,13 @@
 """Snapshots pédagogiques du brut ;inconnues et cas complexes restent bloquants."""
 from calendar import monthrange
+from datetime import timedelta
 from decimal import Decimal
 import json,hashlib
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
-from services import personnel_workflow_service as w,paie_variables_service as variables
+from services import personnel_workflow_service as w,paie_variables_service as variables,personnel_absences_service as absences
+from services.paie_presence_moteur import presence
 
 def canonique(d):return json.dumps(jsonable_encoder(d,custom_encoder={Decimal:lambda x:format(x,'f')}),ensure_ascii=False,sort_keys=True,separators=(',',':'))
 def empreinte(d):return hashlib.sha256(canonique(d).encode('utf8')).hexdigest()
@@ -15,17 +17,26 @@ def autoriser(db,user,action=None):
     if not all(db.scalar(text('SELECT to_regclass(:t) IS NOT NULL'),{'t':'public.'+t}) for t in ['paie_campagnes','paie_simulations_brut']):raise HTTPException(503,'Installer la migration115 des campagnes et simulations du brut.')
     return ctx
 
-def simulation_salarie(db,user,ctx,eid,debut,fin):
+def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
     variables.verrou(db,user['societe_id'],eid,debut.year)
-    d=w.dossier(db,user['societe_id'],eid,bloquer=True);a=w.projection(db,d,ctx,debut);b=w.projection(db,d,ctx,fin)
+    d=w.dossier(db,user['societe_id'],eid,bloquer=True);entree=d['date_embauche'];sorti=d['date_sortie_approuvee']
+    premier,dernier=debut,fin
+    if prorata:
+        # Conditions lues sur les seuls jours du contrat ; la sortie est le dernier jour travaillé.
+        if entree and debut<entree<=fin:premier=entree
+        if sorti and debut<=sorti<=fin:dernier=sorti-timedelta(1);premier=min(premier,dernier)
+    a=w.projection(db,d,ctx,premier);b=w.projection(db,d,ctx,dernier)
     erreurs=[]
     def signaler(code,message):erreurs.append({'code':code,'message':message})
     if not a['dossier_complet_a_date'] or not b['dossier_complet_a_date']:signaler('DOSSIER_INCOMPLET','Dossier actif,contrat et rémunération approuvés sur le mois requis.')
     if d['date_embauche'] is None:signaler('ENTREE_INCONNUE','Date d’entrée connue requise ;ne pas la déduire du contrat.')
-    elif d['date_embauche']>debut:signaler('MOIS_INCOMPLET','Entrée dans le mois :prorata à traiter dans une étape ultérieure.')
-    if d['date_sortie_approuvee'] is not None and d['date_sortie_approuvee']<=fin:signaler('SORTIE','Sortie concernant ce mois :traitement spécifique requis.')
+    elif entree>(fin if prorata else debut):signaler('MOIS_INCOMPLET','Entrée après ce mois.' if prorata else 'Entrée dans le mois :utiliser « Calculer la paie du mois », qui paie les jours travaillés.')
+    if sorti is not None and sorti<(debut if prorata else fin+timedelta(1)):signaler('SORTIE','Sortie avant ce mois.' if prorata else 'Sortie concernant ce mois :utiliser « Calculer la paie du mois », qui paie les jours travaillés.')
+    non_payees,en_attente=absences.du_mois(db,user['societe_id'],eid,debut,fin)
+    if en_attente:signaler('ABSENCES_EN_ATTENTE','Une absence non payée de ce mois reste à approuver ou à refuser.')
+    if non_payees and not prorata:signaler('ABSENCES_A_DEDUIRE','Absence non payée dans ce mois :utiliser « Calculer la paie du mois », qui la déduit.')
     if a['contrat'] and b['contrat'] and a['contrat']['id']!=b['contrat']['id']:signaler('CONTRAT_CHANGE','Contrat modifié dans le mois ;aucun découpage supposé.')
-    if a['contrat'] and (a['contrat']['date_debut']>debut or a['contrat']['date_fin'] and a['contrat']['date_fin']<fin):signaler('CONTRAT_PARTIEL','Le contrat ne couvre pas le mois complet.')
+    if a['contrat'] and (a['contrat']['date_debut']>premier or a['contrat']['date_fin'] and a['contrat']['date_fin']<dernier):signaler('CONTRAT_PARTIEL','Le contrat ne couvre pas le mois complet.')
     if a['remuneration'] and b['remuneration'] and a['remuneration']['id']!=b['remuneration']['id']:signaler('SALAIRE_CHANGE','Rémunération modifiée dans le mois ;aucun prorata supposé.')
     if a['remuneration'] and a['remuneration']['periodicite']!='mensuelle':signaler('BASE_NON_MENSUELLE','Base horaire/journalière :quantité et prorata à traiter séparément.')
     params={'s':user['societe_id'],'e':eid,'p':debut}
@@ -45,7 +56,9 @@ def simulation_salarie(db,user,ctx,eid,debut,fin):
         if (not a['contrat'] or not a['remuneration'] or (v['contrat_version_id'],v['remuneration_version_id'],v['rubrique_version_id'])!=(a['contrat']['id'],a['remuneration']['id'],v['applicable_id'])):
             signaler('SOURCE_VARIABLE_CHANGEE','Sources de la variable '+str(v['id'])+' différentes des conditions courantes ;régularisation à examiner sans modifier le snapshot.')
     base=Decimal(a['remuneration']['montant']) if a['remuneration'] else None
-    return {'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,
+    jours=presence(debut,fin,entree,sorti,non_payees,base) if prorata and base is not None and not erreurs else None
+    if jours:base=Decimal(jours['base_payee'])
+    return {**({'presence':jours} if prorata else {}),'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,
       'gains':None if erreurs else format(gains,'.2f'),'brut':None if erreurs else format(base+gains,'.2f'),'anomalies':erreurs,'variables':details,
       'sources':{'contrat':{k:a['contrat'][k] for k in ['id','version','type_contrat','date_effet','date_debut','date_fin']} if a['contrat'] else None,'remuneration':a['remuneration'],'date_entree':d['date_embauche']}}
 
@@ -58,7 +71,7 @@ def sortie(row,user,ctx,reutilise=False):
 
 @w.transaction
 def simuler(db,user,data):
-    ctx=autoriser(db,user,'proposer');sid=user['societe_id'];demande=empreinte(data.model_dump(mode='json',exclude={'cle_idempotence'}))
+    ctx=autoriser(db,user,'proposer');sid=user['societe_id'];demande=empreinte(data.model_dump(mode='json',exclude={'cle_idempotence'}|(set() if data.prorata_confirme else {'prorata_confirme'})))
     db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:c,0))'),{'c':f'hisabpro:paie:campagnes:{sid}'})
     ancien=db.execute(text('SELECT * FROM paie_simulations_brut WHERE societe_id=:s AND cle_idempotence=:k'),{'s':sid,'k':str(data.cle_idempotence)}).mappings().first()
     if ancien:
@@ -68,11 +81,11 @@ def simuler(db,user,data):
     cid=db.scalar(text('SELECT id FROM paie_campagnes WHERE societe_id=:s AND periode=:p AND type_campagne=:t'),params)
     if cid is None:cid=db.scalar(text('INSERT INTO paie_campagnes(societe_id,periode,type_campagne,cree_par) VALUES(:s,:p,:t,:u) RETURNING id'),params)
     fin=data.periode.replace(day=monthrange(data.periode.year,data.periode.month)[1])
-    lignes=[simulation_salarie(db,user,ctx,eid,data.periode,fin) for eid in data.employe_ids]
+    lignes=[simulation_salarie(db,user,ctx,eid,data.periode,fin,data.prorata_confirme) for eid in data.employe_ids]
     complet=all(not x['anomalies'] for x in lignes)
     total=lambda k:format(sum((Decimal(x[k]) for x in lignes),Decimal(0)),'.2f') if complet else None
     contenu={'mode':'SIMULATION_BRUT_NON_VALIDEE','statut_reglementaire':'NON_VALIDE_JURIDIQUEMENT','periode':data.periode,'type_campagne':data.type_campagne,
-      'mois_complets_confirmes':True,'complet_pour_brut':complet,'paie_definitive_autorisee':False,'employes':lignes,
+      'mois_complets_confirmes':not data.prorata_confirme,'complet_pour_brut':complet,'paie_definitive_autorisee':False,'employes':lignes,
       'totaux':{'base':total('base'),'gains':total('gains'),'brut':total('brut'),'cotisations_salariales':None,'cotisations_patronales':None,'ir':None,'net_a_payer':None,'cout_employeur':None},
       'avertissement':'Brut pédagogique uniquement ;conditions réglementaires,cotisations,IR,net,bulletins etcomptabilisation à compléter. Aucune validation de paie.'}
     numero=db.scalar(text('SELECT coalesce(max(numero),0)+1 FROM paie_simulations_brut WHERE campagne_id=:i'),{'i':cid})

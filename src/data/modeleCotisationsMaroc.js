@@ -5,7 +5,11 @@
 // Déductibilité IR : CGI 2026, article 59-II-A (retenues de retraite du régime de sécurité
 // sociale) et 59-III (cotisations de prévoyance sociale et prestations à court terme), lus le
 // 31/10/2026 dans l'édition consolidée conservée (empreinte ci-dessous, pages imprimées 99-100).
-// Non incluse faute de source officielle consultée : taxe de formation professionnelle.
+// Taxe de formation professionnelle (lot 987) : décret n° 2-73-633 du 22 mai 1974, version consolidée
+// du 4 avril 2002 lue le 27/12/2026 sur adala.justice.gov.ma. Art. 3 : 1,6 % ; art. 4 : salaire mensuel
+// brut total ; art. 5 : employeur seul ; art. 6 : recouvrée par la CNSS.
+const DECRET_TFP = encodeURI('https://adala.justice.gov.ma/api/uploads/2025/04/23/مرسوم بفرض أداء عن التكوين المهني وتحديد مقداره-1745422125869.pdf')
+const REFERENCE_TFP = 'Décret n° 2-73-633 du 22 mai 1974 (taxe de formation professionnelle), version consolidée du 4 avril 2002'
 const SOURCE_PAIEMENT = 'https://www.cnss.ma/fr/content/paiement-de-vos-cotisations-sociales'
 const SOURCE_AMO = 'https://www.cnss.ma/fr/faq-page/34'
 const CONSULTATION = '2026-10-31'
@@ -47,4 +51,11 @@ export const MODELE_COTISATIONS_MAROC = [
     libelle: 'Participation AMO (solidarité)', assiette: 'AMO', taux_salarial: '0', taux_patronal: '1.85',
     plafond_mode: 'SANS', plafond: null, composants: ['AMO_SOLIDARITE'],
     conditions: 'À la charge de l’employeur, sur l’ensemble des rémunérations, sans plafond.', deductibilite_ir: ART_59_III } },
+  { code: 'TAXE_FORMATION_PRO', contenu: { ...commun(DECRET_TFP, REFERENCE_TFP + ', articles 3 à 6'), date_consultation: '2026-12-27',
+    libelle: 'Taxe de formation professionnelle', assiette: 'BRUT', taux_salarial: '0', taux_patronal: '1.6',
+    plafond_mode: 'SANS', plafond: null, composants: ['FORMATION_PRO'],
+    conditions: 'À la charge de l’employeur seul, sur le salaire brut total, sans plafond. Vérifier que l’entreprise y est soumise (article 2 du décret).',
+    deductibilite_ir: { traitement: 'NON_DEDUCTIBLE', statut_reglementaire: 'VALIDE', conditions: 'Aucune part salariale : rien à déduire du salaire imposable.',
+      source_reference: REFERENCE_TFP, texte_reference: 'La taxe est supportée par les seuls employeurs', article: 'article 5', url_source: DECRET_TFP,
+      empreinte_preuve: '0a35ce483baa098e0794aea5281073125eec2da988de522dcaad977f8231f9a7', date_consultation: '2026-12-27' } } },
 ]

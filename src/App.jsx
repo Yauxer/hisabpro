@@ -75,6 +75,7 @@ export default function App() {
           <Route path="personnel-paie/personnel" element={<Personnel />} />
           <Route path="personnel-paie/personnel/:employeId" element={<Personnel />} />
           <Route path="personnel-paie/demandes" element={<Personnel />} />
+          <Route path="personnel-paie/absences" element={<Personnel />} />
           <Route path="personnel-paie/acces" element={<Personnel />} />
           <Route path="personnel-paie/elements" element={<PaieElements />} />
           <Route path="personnel-paie/charges-sociales" element={<PaieChargesSociales />} />

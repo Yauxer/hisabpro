@@ -234,11 +234,14 @@ def assembler(db, user, controle_id, exclure_bulletin=None):
         raise HTTPException(409, 'Salarié absent ou incomplet dans les simulations sources.')
     if ligne_soc['anomalies'] or ligne_soc['salarial'] is None or ligne_soc['patronal'] is None:
         raise HTTPException(409, 'Cotisations sociales incomplètes : compléter la simulation sociale.')
-    gains = [{'libelle': 'Salaire de base', 'montant': texte(ligne_brut['base'])}]
+    jours = ligne_brut.get('presence')
+    incomplet = jours and jours['jours_payes'] != '26'
+    gains = [{'libelle': f"Salaire de base ({jours['jours_payes']}/26 jours)" if incomplet else 'Salaire de base', 'montant': texte(ligne_brut['base'])}]
     gains += [{'libelle': v['code'], 'montant': texte(v['montant'])} for v in ligne_brut['variables'] if v['nature'] == 'GAIN']
     cotisations = [{'code': b['code'], 'assiette': b['assiette_retenue'], 'salarial': b['salarial'], 'patronal': b['patronal']}
                    for b in ligne_soc['branches']]
     return {
+        **({'presence': jours} if incomplet else {}),
         'controle': ctrl, 'employe_id': eid, 'nom': c['nom'], 'matricule': c['matricule'], 'periode': c['periode'],
         'gains': gains, 'brut': texte(ligne_brut['brut']), 'cotisations': cotisations,
         'cotisations_salariales': texte(ligne_soc['salarial']), 'cotisations_patronales': texte(ligne_soc['patronal']),
@@ -305,7 +308,7 @@ def creer(db, user, data):
     if net < 0:
         raise HTTPException(409, 'Net à payer négatif : réduire les retenues déclarées.')
     contenu = {
-        'mode': 'BULLETIN_968', 'avertissement': AVERTISSEMENT,
+        'mode': 'BULLETIN_968', 'avertissement': AVERTISSEMENT, **({'presence': a['presence']} if 'presence' in a else {}),
         'employe_id': a['employe_id'], 'nom': a['nom'], 'matricule': a['matricule'], 'periode': a['periode'],
         'gains': a['gains'], 'brut': a['brut'], 'cotisations': a['cotisations'],
         'cotisations_salariales': a['cotisations_salariales'], 'cotisations_patronales': a['cotisations_patronales'],

@@ -97,7 +97,8 @@ export default function PaieDuMois() {
 Hypothèses :
 • salaire de base soumis à 100 % CNSS/AMO et imposable à 100 % (primes selon leur rubrique) ;
 • frais professionnels : CGI 2026 art. 59-I-A (35 % ou 25 %), plafond 2 916,66 DH par mois ;
-• personnes à charge : fiche de chaque salarié.
+• personnes à charge : fiche de chaque salarié ;
+• entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits.
 
 Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
     setCalcul({ occupe: true, resultat: null, erreur: '' })
@@ -134,9 +135,10 @@ Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
       <Erreur message={etat.erreur || calcul.erreur} />
       {calcul.resultat && <section className={s.carte} aria-label="Résultat du calcul du mois"><h2>Paie de {moisLibelle(calcul.resultat.periode)} · régime {calcul.resultat.regime}</h2>
         <p className={s.discret}>Bulletins établis : {calcul.resultat.etablis} · déjà établis : {calcul.resultat.deja_etablis} · à compléter : {calcul.resultat.bloques}</p>
-        <div className={s.tableau}><table aria-label="Bulletins du mois"><thead><tr><th>Salarié</th><th>Résultat</th><th>Net à payer</th></tr></thead><tbody>
+        <div className={s.tableau}><table aria-label="Bulletins du mois"><thead><tr><th>Salarié</th><th>Résultat</th><th>Jours payés</th><th>Net à payer</th></tr></thead><tbody>
           {calcul.resultat.salaries.map(x => <tr key={x.employe_id}><td>{x.nom}</td>
-            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}</td>
+            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}{x.avertissement && <small>{x.avertissement}</small>}</td>
+            <td>{x.jours_payes ? `${x.jours_payes.replace('.', ',')}/26` : '—'}</td>
             <td>{x.net_a_payer ? <strong>{mad(x.net_a_payer)}</strong> : '—'}</td></tr>)}
         </tbody></table></div>
         <div className={s.actions}><Link className={s.lien} to="/personnel-paie/bulletins">Voir les bulletins</Link></div></section>}

@@ -40,9 +40,9 @@ def test_975_modele_cnss_charge_approuve_et_calcul_exact(application, largeur):
                 connexion(page, app['web_url'], email, password)
                 page.goto(app['web_url'] + '/personnel-paie/charges-sociales')
                 page.get_by_role('button', name='Charger le modèle CNSS (à vérifier)', exact=True).click()
-                expect(page.locator('[data-notification="succes"]')).to_contain_text('5 cotisation(s) proposée(s)')
+                expect(page.locator('[data-notification="succes"]')).to_contain_text('6 cotisation(s) proposée(s)')
                 assert dialogues and '2.26 % salarié' in dialogues[0] and 'cnss.ma' in dialogues[0]
-                for code in ['CNSS_PS_COURT_TERME', 'CNSS_PS_LONG_TERME', 'CNSS_ALLOCATIONS_FAMILIALES', 'CNSS_AMO', 'CNSS_AMO_SOLIDARITE']:
+                for code in ['CNSS_PS_COURT_TERME', 'CNSS_PS_LONG_TERME', 'CNSS_ALLOCATIONS_FAMILIALES', 'CNSS_AMO', 'CNSS_AMO_SOLIDARITE', 'TAXE_FORMATION_PRO']:
                     expect(page.get_by_role('region', name=f'Branche CNSS {code}', exact=True)).to_be_visible()
                 assert not erreurs and not serveur, (erreurs, serveur)
             finally:
@@ -51,8 +51,8 @@ def test_975_modele_cnss_charge_approuve_et_calcul_exact(application, largeur):
         with app['engine'].connect() as db:
             versions = db.execute(text("SELECT v.id, b.code, v.contenu FROM paie_branche_sociale_versions v JOIN paie_branches_sociales b ON b.id=v.branche_id "
                                        "WHERE v.societe_id=:s AND v.statut='PROPOSEE' ORDER BY b.code"), {'s': me['societe_id']}).mappings().all()
-        assert len(versions) == 5 and all(v['contenu']['statut_reglementaire'] == 'A_VERIFIER' and 'cnss.ma' in v['contenu']['url_source']
-                                         and v['contenu']['deductibilite_ir']['article'].startswith('article 59') for v in versions)
+        assert len(versions) == 6 and all(v['contenu']['statut_reglementaire'] == 'A_VERIFIER' and ('adala.justice.gov.ma' if v['code'] == 'TAXE_FORMATION_PRO' else 'cnss.ma') in v['contenu']['url_source']
+                                         and v['contenu']['deductibilite_ir']['article'].startswith('article 5') for v in versions)
         for v in versions:
             ok(api.post(f'{S}/versions/{v["id"]}/approuver', json=dec(verification_reglementaire_confirmee=True)))
         # Salarié à 9 000,10 MAD, brut de novembre 2026, cotisations calculées.
@@ -63,7 +63,7 @@ def test_975_modele_cnss_charge_approuve_et_calcul_exact(application, largeur):
                'conditions_confirmees': True, 'reference_controle': 'CTRL-FICTIF975'}], 'mode_pedagogique_confirme': True,
                'cle_idempotence': str(uuid4()), 'motif': 'Calcul FICTIF975'}), 201)['contenu']
         assert r['complet_pour_social'], r['employes'][0]['anomalies']
-        # 31,20 + 237,60 + 203,40 ; 63,00 + 475,80 + 576,01 + 203,40 + 166,50
-        assert r['totaux']['cotisations_salariales'] == '472.20' and r['totaux']['cotisations_patronales'] == '1484.71', r['totaux']
+        # 31,20 + 237,60 + 203,40 ; 63,00 + 475,80 + 576,01 + 203,40 + 166,50 + 144,00 (taxe de formation 1,6 %)
+        assert r['totaux']['cotisations_salariales'] == '472.20' and r['totaux']['cotisations_patronales'] == '1628.71', r['totaux']
     finally:
         api.close()

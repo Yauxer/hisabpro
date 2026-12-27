@@ -10,6 +10,8 @@ class Simulation(Base):
     type_campagne:Literal['NORMALE']='NORMALE'
     employe_ids:list[Annotated[int,Field(strict=True,gt=0)]]=Field(min_length=1,max_length=50)
     mois_complets_confirmes:Literal[True]
+    # Lot 987 : mois incomplets payés au 26e ; absent = comportement antérieur (mois complets seulement).
+    prorata_confirme:bool=Field(default=False,strict=True)
     cle_idempotence:UUID
     motif:str=Field(min_length=1,max_length=500)
     @field_validator('periode',mode='before')

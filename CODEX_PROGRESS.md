@@ -39437,3 +39437,39 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Étape 3 : absences et congés reliés à la paie, prorata, taxe de formation
 
 <!-- CODEX_STEP {"id": "RH-986", "objectif": "Demande partenaire GESTION DE LA PAIE, étapes 1 et 2 : fiche salarié complète, liste filtrable, documents RH PDF", "fichiers": ["docs/EXPLOITATION_HISABPRO.md", "docs/GUIDE_UTILISATEUR.md", "docs/HisabPro_Guide_Utilisation.docx", "hisabpro-backend/134_personnel_fiche_complete.sql", "hisabpro-backend/routers/personnel_workflow.py", "hisabpro-backend/services/personnel_documents_service.py", "hisabpro-backend/services/personnel_profil_service.py", "hisabpro-backend/services/personnel_workflow_schemas.py", "hisabpro-backend/services/personnel_workflow_service.py", "src/components/PersonnelDocuments.jsx", "src/pages/Personnel.jsx", "src/pages/Personnel.module.css", "src/services/api.js", "Test/test_personnel986_fiche_documents_isole.py", "Test/test_personnel986_net_bulletin_isole.py", "Test/test_e2e_personnel986_isole.py"], "fait": "Migration 134 (personnel_fiches) ; fiche, masquage, filtres, effectif, export Excel, matricule proposé ; 6 documents PDF ; approbation par l'auteur rétablie à l'écran en validation unique", "tests": "Lot : 10 isolés + 1 net de bulletin + 2 navigateur (1440/390) réussis ; existants : 120 personnel/validation unique, 8 E2E 879, 5 E2E 881/883, 2 E2E 887, 1 E2E 976, 18 migrations/profil réussis ; 893+968 : 9 réussis, 1 échec (test_893_source_rubrique_future : date 2026-11-10 codée en dur, désormais passée, règle non modifiée) ; build Vite OK", "limites": "Migrations 133 et 134 non appliquées sur la base locale ; photo du salarié et onglets de la maquette non réalisés ; Code du travail lu en version consolidée 2011 ; modèle de contrat à faire relire ; suites 971/975 non relancées", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_986_Fiche_Salarie_Documents_RH.zip", "prochaine": "Étape 3 : absences et congés reliés à la paie, prorata, taxe de formation", "statut": "termine", "date_utc": "2026-12-27T20:54:26+00:00"} -->
+
+## Journal actif — RH-987 — en_cours — 2026-12-27T20:55:15+00:00
+
+- Objectif : Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle
+- Fichiers : hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Analyser absences 081, campagnes, paie du mois, vérifier règles officielles
+
+<!-- CODEX_STEP {"id": "RH-987", "objectif": "Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle", "fichiers": ["hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Analyser absences 081, campagnes, paie du mois, vérifier règles officielles", "statut": "en_cours", "date_utc": "2026-12-27T20:55:15+00:00"} -->
+
+## Journal actif — RH-987 — en_cours — 2026-12-27T21:05:21+00:00
+
+- Objectif : Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle
+- Fichiers : hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx
+- Accompli / point exact : Migration 135, services absences et presence, paie du mois au 26e, UI, TFP ecrits
+- Tests et preuves : 987 : unitaires OK, isoles 5 OK, E2E 2 OK (1440/390)
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Regressions paie/personnel puis docs, ZIP, commit
+
+<!-- CODEX_STEP {"id": "RH-987", "objectif": "Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle", "fichiers": ["hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx"], "fait": "Migration 135, services absences et presence, paie du mois au 26e, UI, TFP ecrits", "tests": "987 : unitaires OK, isoles 5 OK, E2E 2 OK (1440/390)", "limites": "À préciser.", "zip": null, "prochaine": "Regressions paie/personnel puis docs, ZIP, commit", "statut": "en_cours", "date_utc": "2026-12-27T21:05:21+00:00"} -->
+
+## Journal actif — RH-987 — termine — 2026-12-27T21:27:49+00:00
+
+- Objectif : Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle
+- Fichiers : hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx
+- Accompli / point exact : Conges/absences (migration 135), soldes estimes, paie du mois au 26e pour entree, sortie et absence non payee, taxe de formation professionnelle 1,6 % (decret 2-73-633), message precis si une cotisation n est pas approuvee, guides
+- Tests et preuves : 987 : 5 isoles, 3 E2E, unitaires OK ; E2E 975/976/971/968/893/897/881/986 OK ; regressions paie/personnel OK sauf 893, 899 et 909 : une date future codee en dur (novembre 2026) est passee ; 885 crypto OK avec basetemp dans le projet ; build Vite OK
+- PostgreSQL réel / navigateur / limites : 1/26 par jour, plafond CNSS et bareme IR non reduits : hypotheses sans texte officiel trouve ; indemnites de fin de contrat non calculees ; migration 135 non appliquee sur la base locale ; suites 901-917 isolees et E2E 899-921 non relancees
+- ZIP : C:\Users\Y_N_e\hisabpro - GPT - Claude check\HisabPro_987_Conges_Absences_Mois_Incomplets.zip
+- Prochaine action : Etape 4 apres accord : pointage, heures supplementaires, prime d anciennete ; corriger les trois tests a date depassee
+
+<!-- CODEX_STEP {"id": "RH-987", "objectif": "Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle", "fichiers": ["hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx"], "fait": "Conges/absences (migration 135), soldes estimes, paie du mois au 26e pour entree, sortie et absence non payee, taxe de formation professionnelle 1,6 % (decret 2-73-633), message precis si une cotisation n est pas approuvee, guides", "tests": "987 : 5 isoles, 3 E2E, unitaires OK ; E2E 975/976/971/968/893/897/881/986 OK ; regressions paie/personnel OK sauf 893, 899 et 909 : une date future codee en dur (novembre 2026) est passee ; 885 crypto OK avec basetemp dans le projet ; build Vite OK", "limites": "1/26 par jour, plafond CNSS et bareme IR non reduits : hypotheses sans texte officiel trouve ; indemnites de fin de contrat non calculees ; migration 135 non appliquee sur la base locale ; suites 901-917 isolees et E2E 899-921 non relancees", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_987_Conges_Absences_Mois_Incomplets.zip", "prochaine": "Etape 4 apres accord : pointage, heures supplementaires, prime d anciennete ; corriger les trois tests a date depassee", "statut": "termine", "date_utc": "2026-12-27T21:27:49+00:00"} -->

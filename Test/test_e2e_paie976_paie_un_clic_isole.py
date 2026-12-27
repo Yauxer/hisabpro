@@ -51,10 +51,10 @@ def test_976_paie_du_mois_en_un_clic(application, largeur):
                 connexion(page, app['web_url'], email, password)
                 page.goto(app['web_url'] + '/personnel-paie/charges-sociales')
                 page.get_by_role('button', name='Charger le modèle CNSS (à vérifier)', exact=True).click()
-                expect(page.locator('[data-notification="succes"]')).to_contain_text('5 cotisation(s) proposée(s)')
+                expect(page.locator('[data-notification="succes"]')).to_contain_text('6 cotisation(s) proposée(s)')
                 with app['engine'].connect() as db:
                     ids = db.scalars(text("SELECT id FROM paie_branche_sociale_versions WHERE societe_id=:s AND statut='PROPOSEE'"), {'s': me['societe_id']}).all()
-                assert len(ids) == 5
+                assert len(ids) == 6
                 for i in ids:
                     ok(api.post(f'{S}/versions/{i}/approuver', json=dec(verification_reglementaire_confirmee=True)))
                 page.goto(app['web_url'] + '/personnel-paie/paie-du-mois')
@@ -78,7 +78,7 @@ def test_976_paie_du_mois_en_un_clic(application, largeur):
         c = ok(api.get(f'{B}/bulletins/{b["id"]}'))['contenu']
         # 472,20 = 31,20 + 237,60 + 203,40 ; frais 25 % = 2 250,03 ; RNI 6 277,87 ; IR (5 066,888 / 12) − 100 = 322,24
         assert (c['brut'], c['cotisations_salariales'], c['rni'], c['ir_retenu'], c['net_a_payer']) == ('9000.10', '472.20', '6277.87', '322.24', '8205.66'), c
-        assert c['cotisations_patronales'] == '1484.71' and Decimal(c['cout_employeur']) == Decimal('10484.81')
+        assert c['cotisations_patronales'] == '1628.71' and Decimal(c['cout_employeur']) == Decimal('10628.81')
         with app['engine'].connect() as db:
             assert db.scalar(text("SELECT count(*) FROM paie_bulletins WHERE societe_id=:s AND employe_id=:e"), {'s': me['societe_id'], 'e': incomplet}) == 0
     finally:

@@ -45,7 +45,7 @@ def charger_branches(db,sid,regime,debut,fin):
 def calcul_salarie(db,user,ctx,e,declaration,branches,debut,fin):
     erreurs=[]
     if not e['brut'] or e['anomalies']:erreurs.append(anomalie('BRUT_INCOMPLET','Brut incomplet ; traiter ses anomalies avant le calcul social.'))
-    actuel=brut.simulation_salarie(db,user,ctx,e['employe_id'],debut,fin)
+    actuel=brut.simulation_salarie(db,user,ctx,e['employe_id'],debut,fin,'presence' in e)
     if brut.empreinte(actuel)!=brut.empreinte(e):erreurs.append(anomalie('SOURCE_BRUT_CHANGEE','Sources courantes différentes du snapshot du brut ; créer une nouvelle simulation du brut.'))
     if not declaration.conditions_confirmees or not declaration.reference_controle:erreurs.append(anomalie('ELIGIBILITE_NON_CONFIRMEE','Régime, parts de base soumises et conditions des rubriques à confirmer avec référence de contrôle.'))
     base={'CNSS':declaration.base_cnss,'AMO':declaration.base_amo}

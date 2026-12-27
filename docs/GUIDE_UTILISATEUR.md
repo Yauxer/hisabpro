@@ -313,7 +313,8 @@ Choisissez le mois. La page affiche les étapes dans l'ordre, chacune avec son �
 
 - salaire de base soumis à 100 % à la CNSS et à l'AMO, et imposable à 100 % (les primes suivent la règle de leur rubrique) ;
 - frais professionnels selon le CGI (article 59-I-A : 35 % ou 25 % selon le revenu annuel, plafond 35 000 DH par an, soit 2 916,66 DH par mois) ;
-- personnes à charge reprises de la fiche du salarié.
+- personnes à charge reprises de la fiche du salarié ;
+- **mois incomplet** (entrée, sortie, absence non payée) : chaque jour de travail manquant retire 1/26 du salaire de base ; au-delà de 13 jours manquants, seuls les jours travaillés sont payés. Le dimanche n'est pas compté. C'est une convention d'usage : la loi ne fixe pas de formule, vérifiez votre contrat ou votre convention. Le plafond CNSS et le barème IR du mois ne sont pas réduits.
 
 Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté avec la raison exacte (par exemple « Personnes à charge non renseignées »), sans bloquer les autres. Relancer le calcul ne refait pas un bulletin déjà établi.
 
@@ -324,6 +325,7 @@ Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté
 - **Liste des salariés** : effectif, salariés actifs, sorties du mois et total des salaires de base mensuels ; recherche par nom, matricule ou CIN ; filtres par statut, service et contrat ; **Exporter en Excel**.
 - **Documents à imprimer** (sur la fiche) : attestations de travail, de salaire, d'ancienneté et de présence, certificat de travail, contrat de travail. Si une information manque, HisabPro indique laquelle au lieu de l'inventer. Le certificat n'est disponible qu'après la sortie du salarié. Le contrat est un **modèle à adapter** : complétez les passages « [À COMPLÉTER…] », modifiez, ajoutez ou retirez des articles, puis faites-le relire avant signature.
 - **Reprendre un salarié déjà enregistré** : reprend une fiche existante sans tout ressaisir.
+- **Congés & absences** : ajoutez un congé, une maladie ou une autre absence, puis approuvez-la. Une absence **non payée** réduit le salaire du mois ; une absence **payée** ne le change pas. Une absence non payée encore à décider bloque la paie du salarié. Si le bulletin du mois existe déjà, annulez-le d'abord. Le **solde de congés** s'affiche après la saisie d'un solde de départ : c'est une estimation (Code du travail, articles 231 et 232).
 - **Demandes à traiter** : les modifications en attente de validation.
 - **Habilitations** (administrateur) : qui peut voir l'identité, voir les salaires, préparer, valider ; mode de validation.
 
@@ -334,7 +336,7 @@ Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté
 
 ### 5.5 Charges sociales
 
-- **Taux et plafonds** : les cotisations. Le bouton **« Charger le modèle CNSS (à vérifier) »** propose les 5 cotisations du secteur privé, avec les taux relevés sur cnss.ma et leur déductibilité IR (CGI article 59) :
+- **Taux et plafonds** : les cotisations. Le bouton **« Charger le modèle CNSS (à vérifier) »** propose les 5 cotisations CNSS du secteur privé (taux relevés sur cnss.ma) et la taxe de formation professionnelle (décret n° 2-73-633), avec leur déductibilité IR :
 
   | Cotisation | Salarié | Employeur | Base |
   |---|---|---|---|
@@ -343,8 +345,9 @@ Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté
   | Prestations familiales | — | 6,40 % | salaire total |
   | AMO | 2,26 % | 2,26 % | salaire total |
   | Solidarité AMO | — | 1,85 % | salaire total |
+  | Taxe de formation professionnelle | — | 1,60 % | salaire brut total |
 
-  **Relisez-les, puis approuvez-les une par une** : ce sont des propositions, à vérifier par rapport aux taux en vigueur. La taxe de formation professionnelle n'est pas incluse.
+  **Relisez-les, puis approuvez-les une par une** : ce sont des propositions, à vérifier par rapport aux taux en vigueur. Si vous aviez déjà chargé le modèle, le bouton **« Ajouter la taxe de formation professionnelle »** ajoute la ligne manquante.
 - **Calcul des cotisations** : l'historique des calculs mensuels.
 
 ### 5.6 Traitement, Fiscalité salariale
@@ -458,7 +461,7 @@ On ne modifie pas une écriture définitive : **contrepassez-la** (bouton *Contr
 
 ### 7.7 Pourquoi un salarié est « À compléter » dans la paie ?
 
-La raison est affichée : personnes à charge non renseignées, entrée ou sortie en cours de mois, contrat ou salaire non validé, prime non approuvée, cotisation non approuvée… Complétez la fiche ou la donnée indiquée, puis relancez le calcul.
+La raison est affichée : personnes à charge non renseignées, absence non payée à décider, salaire modifié en cours de mois, contrat ou salaire non validé, prime non approuvée, cotisation non approuvée… Complétez la fiche ou la donnée indiquée, puis relancez le calcul.
 
 ### 7.8 Pourquoi une page Paie affiche « Mise en service de la paie » ?
 
@@ -474,9 +477,8 @@ Sur la version de test en ligne, le serveur se met en veille quand personne ne l
 
 - **Dépôts officiels** : TVA, IS, liasse, CNSS et IR se déposent sur les portails (DGI, Damancom, SIMPL). HisabPro prépare les montants. L'EDI / SIMPL-IS n'est pas activé.
 - **Paie** :
-  - pas de prorata pour une entrée ou une sortie en cours de mois ;
+  - pas de calcul des indemnités de fin de contrat, dont celle des congés non pris ;
   - pas de taux de frais professionnels spéciaux (journalistes, VRP, navigants…) ;
   - pas de régularisation IR annuelle ;
-  - pas de taxe de formation professionnelle ;
   - 50 salariés au maximum par calcul.
 - **Certification** : HisabPro n'est ni certifié ni homologué. Les taux et règles proposés (CNSS, IR, TVA) restent à vérifier par l'utilisateur au regard des textes en vigueur.
