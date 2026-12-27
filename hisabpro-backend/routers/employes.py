@@ -21,6 +21,8 @@ from routers.personnel_habilitations import router as habilitations_router
 router.include_router(habilitations_router)
 from routers.personnel_absences import router as absences_router
 router.include_router(absences_router)
+from routers.personnel_pointage import router as pointage_router
+router.include_router(pointage_router)
 from routers.personnel_workflow import router as personnel_router
 router.include_router(personnel_router)
 

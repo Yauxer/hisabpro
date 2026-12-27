@@ -11,6 +11,7 @@ from test_paie897_social_isole import (
     equipe,client,ok,role_client,grant,activer,CAPS,comptabilite,refuser,creer,approuver,version,contenu,S)
 from test_paie893_campagnes_isole import salarie,rubrique,gain,simuler as brut,envoyer,submit,choix,V,T
 from postgres_isole import verifier_cible_isolee
+from versions_anterieures import approuver_en_octobre
 from recette_restauration_consolidee_084 import empreintes_tables
 
 R=Path(__file__).resolve().parents[1];C=S+'/simulations'
@@ -72,13 +73,13 @@ def test_899_faits_manquants_ou_base_globale_pas_de_zero(equipe,mutation):
         e=r['employes'][0];assert e['branches'][1]['salarial']=='294.00' and r['totaux']['cotisations_patronales'] is None
 
 
-def test_899_regime_vide_branche_inconnue_et_periode_changee(equipe):
+def test_899_regime_vide_branche_inconnue_et_periode_changee(application,equipe):
     eq=equipe;eid,rid,q,b1,b2=preparer(eq)
     r=calculer(eq,eid,q,regime='INCONNU')['contenu'];assert r['totaux']['cotisations_salariales'] is None
     autre=creer(eq,'A_QUALIFIER','REGIME_SOC899',applicabilite='A_VERIFIER',composants=['AUTRE_FICTIF']);ok(approuver(eq,autre))
     r=calculer(eq,eid,q)['contenu'];assert r['totaux']['cotisations_salariales'] is None
     assert r['employes'][0]['branches'][0]['salarial']=='60.00' #partie connue visible, total indisponible
-    n=version(eq,b1,contenu(date_debut='2026-11-15',taux_salarial='1',taux_patronal='2',plafond='6000.00',composants=['GARANTIE_B1']));ok(approuver(eq,n))
+    n=version(eq,b1,contenu(date_debut='2026-11-15',taux_salarial='1',taux_patronal='2',plafond='6000.00',composants=['GARANTIE_B1']));approuver_en_octobre(application,'paie_branche_sociale_versions',n['id'],eq['bid'])
     r=calculer(eq,eid,q)['contenu'];assert r['branches_sources'][0]['anomalies'][0]['code']=='BRANCHE_CHANGE_DANS_MOIS'
 
 

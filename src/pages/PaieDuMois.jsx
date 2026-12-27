@@ -63,7 +63,7 @@ function etapes(e) {
     { titre: 'Paramètres de paie', detail: e.rubriques || e.branches ? `${pluriel(e.rubriques, 'rubrique')} de paie · ${pluriel(e.branches, 'cotisation sociale', 'cotisations sociales')} (taux CNSS, AMO…).` : 'Paramétrez vos cotisations (taux CNSS, AMO…) et, si besoin, vos primes.',
       etat: e.branches ? 'fait' : 'afaire', lien: e.branches ? '/personnel-paie/elements' : '/personnel-paie/charges-sociales',
       action: e.branches ? 'Voir les rubriques' : 'Paramétrer les cotisations' },
-    { titre: 'Primes et variables du mois', detail: e.variablesEnAttente ? `${pluriel(e.variablesEnAttente, 'variable')} à soumettre ou à approuver.` : 'Primes, heures supplémentaires… du mois (facultatif).',
+    { titre: 'Primes et variables du mois', detail: e.variablesEnAttente ? `${pluriel(e.variablesEnAttente, 'variable')} à soumettre ou à approuver.` : 'Primes du mois (facultatif). Les heures supplémentaires se notent dans Personnel, onglet Pointage.',
       etat: !e.salaries ? 'attente' : e.variablesEnAttente ? 'encours' : 'fait', lien: '/personnel-paie/elements/variables', action: 'Saisir les variables' },
     { titre: 'Calcul du brut', detail: e.campagne ? (brutOk ? `Brut calculé pour ${pluriel(n, 'salarié')}.` : 'Calcul fait mais incomplet : ouvrez-le pour voir les anomalies.') : 'Calculez le salaire brut du mois.',
       etat: brutOk ? 'fait' : e.campagne ? 'encours' : 'afaire', lien: '/personnel-paie/traitement', action: e.campagne ? 'Ouvrir le calcul' : 'Calculer le brut', vu: 'Voir le calcul' },
@@ -98,7 +98,8 @@ Hypothèses :
 • salaire de base soumis à 100 % CNSS/AMO et imposable à 100 % (primes selon leur rubrique) ;
 • frais professionnels : CGI 2026 art. 59-I-A (35 % ou 25 %), plafond 2 916,66 DH par mois ;
 • personnes à charge : fiche de chaque salarié ;
-• entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits.
+• entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits ;
+• heures supplémentaires approuvées et prime d’ancienneté (onglet Pointage) : ajoutées au salaire, soumises à 100 % à la CNSS, à l’AMO et à l’IR. La prime se calcule sur le salaire de base payé et les heures supplémentaires, sans les autres primes.
 
 Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
     setCalcul({ occupe: true, resultat: null, erreur: '' })
@@ -137,7 +138,7 @@ Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
         <p className={s.discret}>Bulletins établis : {calcul.resultat.etablis} · déjà établis : {calcul.resultat.deja_etablis} · à compléter : {calcul.resultat.bloques}</p>
         <div className={s.tableau}><table aria-label="Bulletins du mois"><thead><tr><th>Salarié</th><th>Résultat</th><th>Jours payés</th><th>Net à payer</th></tr></thead><tbody>
           {calcul.resultat.salaries.map(x => <tr key={x.employe_id}><td>{x.nom}</td>
-            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}{x.avertissement && <small>{x.avertissement}</small>}</td>
+            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}{x.elements?.map(g => <small key={g.libelle}>{g.libelle} · {mad(g.montant)}</small>)}{x.avertissement && <small>{x.avertissement}</small>}</td>
             <td>{x.jours_payes ? `${x.jours_payes.replace('.', ',')}/26` : '—'}</td>
             <td>{x.net_a_payer ? <strong>{mad(x.net_a_payer)}</strong> : '—'}</td></tr>)}
         </tbody></table></div>

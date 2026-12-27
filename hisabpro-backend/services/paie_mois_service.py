@@ -10,7 +10,9 @@ Rien n'est recalculé ici ; seules les déclarations que l'utilisateur saisissai
   imposable n'excède pas 78 000 DH, sinon 25 %), plafond annuel 35 000 DH ramené au
   mois (2 916,66 DH, arrondi inférieur pour ne jamais dépasser le plafond annuel) ;
 - personnes à charge reprises de la fiche du salarié ;
-- entrée, sortie et absences non payées : base payée au 26e (lot 987, voir paie_presence_moteur).
+- entrée, sortie et absences non payées : base payée au 26e (lot 987, voir paie_presence_moteur) ;
+- heures supplémentaires approuvées et prime d'ancienneté : ajoutées à la base et soumises comme elle
+  (lot 988, voir paie_temps_moteur).
 Un salarié incomplet est écarté avec la raison ; les autres continuent.
 """
 from calendar import monthrange
@@ -22,7 +24,7 @@ from pydantic import Field
 from sqlalchemy import text
 from services import (paie_campagnes_service as brut_service, paie_social_calcul_service as social_service,
                       paie_bases_fiscales_service as bases_service, paie_ir_mensuel_service as ir_service,
-                      paie_bulletins_service as bulletins, personnel_absences_service as absences)
+                      paie_bulletins_service as bulletins, personnel_absences_service as absences, personnel_pointage_service as pointage)
 from services.paie_campagnes_schemas import Simulation as SimBrut
 from services.paie_social_calcul_schemas import Simulation as SimSocial, Declaration as DeclSociale
 from services.paie_bases_fiscales_schemas import Simulation as SimBases, Declaration as DeclBases
@@ -53,6 +55,10 @@ def salaries_actifs(db, sid, debut, fin):
         "SELECT d.employe_id,e.nom,e.personnes_charge_ir,e.date_embauche,d.date_sortie_approuvee FROM personnel_dossiers d JOIN employes e ON e.id=d.employe_id AND e.societe_id=d.societe_id "
         "WHERE d.societe_id=:s AND d.statut IN ('ACTIF','SORTI') AND (d.date_sortie_approuvee IS NULL OR d.date_sortie_approuvee>=:d) AND (e.date_embauche IS NULL OR e.date_embauche<=:f) "
         "ORDER BY e.nom,d.employe_id LIMIT 50"), {'s': sid, 'd': debut, 'f': fin}).mappings()]
+
+
+def avertissement(db, sid, e, debut, fin):
+    return ' '.join(x for x in [avertissement_sortie(db, sid, e, fin), *pointage.avertissements(db, sid, e, debut)] if x) or None
 
 
 def avertissement_sortie(db, sid, e, fin):
@@ -90,7 +96,7 @@ def calculer_mois(db, user, data):
     if not tous:
         raise HTTPException(409, 'Aucun salarié actif pour ce mois.')
     rapport = {e['employe_id']: {'employe_id': e['employe_id'], 'nom': e['nom'], 'statut': 'en_cours', 'raison': None, 'bulletin_id': None, 'net_a_payer': None, 'jours_payes': None,
-                                   'avertissement': avertissement_sortie(db, sid, e, fin)}
+                                   'elements': [], 'avertissement': avertissement(db, sid, e, debut, fin)}
                for e in tous}
 
     def ecarter(eid, raison):
@@ -118,6 +124,7 @@ def calculer_mois(db, user, data):
         lignes_brut = {x['employe_id']: x for x in gross['contenu']['employes']}
         for eid, x in lignes_brut.items():
             rapport[eid]['jours_payes'] = x['presence']['jours_payes']
+            rapport[eid]['elements'] = [{'libelle': g['libelle'], 'montant': g['montant']} for g in x.get('elements', [])]
         # 2. Cotisations : salaire de base soumis à 100 %.
         social = social_service.simuler(db, user, SimSocial(brut_id=gross['id'], regime=regime, mode_pedagogique_confirme=True, cle_idempotence=uuid4(), motif=motif,
             declarations=[DeclSociale(employe_id=i, base_cnss=lignes_brut[i]['base'], base_amo=lignes_brut[i]['base'], conditions_confirmees=True,
@@ -144,7 +151,9 @@ def calculer_mois(db, user, data):
                 continue
             # 4. IR du mois.
             jours = lignes_brut[eid]['presence']
-            frais, taux = frais_professionnels(x['brut_imposable'], x['base_frais_professionnels'], D(jours['base_mensuelle']) - D(jours['base_payee']))
+            prime = next((g['taux'] for g in lignes_brut[eid].get('elements', []) if g['code'] == 'PRIME_ANCIENNETE'), 0)
+            non_paye = (D(jours['base_mensuelle']) - D(jours['base_payee'])) * (100 + prime) / 100
+            frais, taux = frais_professionnels(x['brut_imposable'], x['base_frais_professionnels'], non_paye)
             ctrl = ir_service.simuler(db, user, SimIR(preparation_id=prep['id'], employe_id=eid,
                 frais_professionnels_declares=frais, reference_frais=f'CGI 2026 art. 59-I-A : {taux} %, plafond mensuel {PLAFOND_MENSUEL} DH',
                 autres_deductions_declarees=D('0.00'), reference_autres_deductions='Aucune autre déduction', deductions_confirmees=True,
@@ -169,4 +178,5 @@ def calculer_mois(db, user, data):
             'bloques': sum(r['statut'] == 'bloque' for r in lignes),
             'hypotheses': {'base_soumise': '100 % du salaire de base (primes selon leur rubrique)',
                            'frais_professionnels': f'CGI 2026 art. 59-I-A, plafond mensuel {PLAFOND_MENSUEL} DH',
-                           'personnes_a_charge': 'fiche du salarié', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e'}}
+                           'personnes_a_charge': 'fiche du salarié', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e',
+                           'temps': "heures supplémentaires approuvées et prime d'ancienneté soumises à 100 %"}}

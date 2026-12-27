@@ -6,8 +6,9 @@ import json,hashlib
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
-from services import personnel_workflow_service as w,paie_variables_service as variables,personnel_absences_service as absences
+from services import personnel_workflow_service as w,paie_variables_service as variables,personnel_absences_service as absences,personnel_pointage_service as pointage
 from services.paie_presence_moteur import presence
+from services.paie_temps_moteur import elements as elements_temps
 
 def canonique(d):return json.dumps(jsonable_encoder(d,custom_encoder={Decimal:lambda x:format(x,'f')}),ensure_ascii=False,sort_keys=True,separators=(',',':'))
 def empreinte(d):return hashlib.sha256(canonique(d).encode('utf8')).hexdigest()
@@ -35,6 +36,9 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
     non_payees,en_attente=absences.du_mois(db,user['societe_id'],eid,debut,fin)
     if en_attente:signaler('ABSENCES_EN_ATTENTE','Une absence non payée de ce mois reste à approuver ou à refuser.')
     if non_payees and not prorata:signaler('ABSENCES_A_DEDUIRE','Absence non payée dans ce mois :utiliser « Calculer la paie du mois », qui la déduit.')
+    temps=pointage.du_mois(db,user['societe_id'],d,debut)
+    if temps and temps['en_attente']:signaler('POINTAGE_EN_ATTENTE','Le pointage de ce mois reste à approuver ou à annuler.')
+    if temps and not prorata and (temps['anciennete']['taux'] or any((temps['heures'] or {}).values())):signaler('ELEMENTS_A_AJOUTER','Heures supplémentaires ou prime d’ancienneté à payer :utiliser « Calculer la paie du mois », qui les ajoute.')
     if a['contrat'] and b['contrat'] and a['contrat']['id']!=b['contrat']['id']:signaler('CONTRAT_CHANGE','Contrat modifié dans le mois ;aucun découpage supposé.')
     if a['contrat'] and (a['contrat']['date_debut']>premier or a['contrat']['date_fin'] and a['contrat']['date_fin']<dernier):signaler('CONTRAT_PARTIEL','Le contrat ne couvre pas le mois complet.')
     if a['remuneration'] and b['remuneration'] and a['remuneration']['id']!=b['remuneration']['id']:signaler('SALAIRE_CHANGE','Rémunération modifiée dans le mois ;aucun prorata supposé.')
@@ -53,12 +57,18 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
         if v['donnees'].get('rattachement_revenus') is not None:details[-1]['rattachement_revenus']={k:v['donnees']['rattachement_revenus'].get(k) for k in ['reference_debut','reference_fin','versement_date']}
         if nature!='GAIN':signaler('IMPACT_A_QUALIFIER','Variable '+str(v['id'])+' :retenue/remboursement à qualifier avant calcul du brut.')
         else:gains+=v['montant']
+        if temps and (temps['anciennete']['taux'] and 'ANCIENNET' in details[-1]['code'] or any((temps['heures'] or {}).values()) and 'HEURE' in details[-1]['code'] and 'SUP' in details[-1]['code']):
+            signaler('ELEMENT_EN_DOUBLE','Variable '+details[-1]['code']+' :déjà calculée par HisabPro (onglet Pointage) ;garder une seule des deux.')
         if (not a['contrat'] or not a['remuneration'] or (v['contrat_version_id'],v['remuneration_version_id'],v['rubrique_version_id'])!=(a['contrat']['id'],a['remuneration']['id'],v['applicable_id'])):
             signaler('SOURCE_VARIABLE_CHANGEE','Sources de la variable '+str(v['id'])+' différentes des conditions courantes ;régularisation à examiner sans modifier le snapshot.')
     base=Decimal(a['remuneration']['montant']) if a['remuneration'] else None
     jours=presence(debut,fin,entree,sorti,non_payees,base) if prorata and base is not None and not erreurs else None
-    if jours:base=Decimal(jours['base_payee'])
-    return {**({'presence':jours} if prorata else {}),'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,
+    ajouts=[]
+    if jours:
+        if temps:ajouts=elements_temps(base,jours['base_payee'],temps['heures'],temps['reglage'],temps['anciennete']['taux'])
+        base=Decimal(jours['base_payee'])+sum((Decimal(x['montant']) for x in ajouts),Decimal(0))
+    # Lot 988 :« base » comprend les éléments ajoutés,soumis comme le salaire ;absents,le format antérieur est inchangé.
+    return {**({'presence':jours} if prorata else {}),**({'elements':ajouts} if ajouts else {}),'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,
       'gains':None if erreurs else format(gains,'.2f'),'brut':None if erreurs else format(base+gains,'.2f'),'anomalies':erreurs,'variables':details,
       'sources':{'contrat':{k:a['contrat'][k] for k in ['id','version','type_contrat','date_effet','date_debut','date_fin']} if a['contrat'] else None,'remuneration':a['remuneration'],'date_entree':d['date_embauche']}}
 

@@ -314,7 +314,8 @@ Choisissez le mois. La page affiche les étapes dans l'ordre, chacune avec son �
 - salaire de base soumis à 100 % à la CNSS et à l'AMO, et imposable à 100 % (les primes suivent la règle de leur rubrique) ;
 - frais professionnels selon le CGI (article 59-I-A : 35 % ou 25 % selon le revenu annuel, plafond 35 000 DH par an, soit 2 916,66 DH par mois) ;
 - personnes à charge reprises de la fiche du salarié ;
-- **mois incomplet** (entrée, sortie, absence non payée) : chaque jour de travail manquant retire 1/26 du salaire de base ; au-delà de 13 jours manquants, seuls les jours travaillés sont payés. Le dimanche n'est pas compté. C'est une convention d'usage : la loi ne fixe pas de formule, vérifiez votre contrat ou votre convention. Le plafond CNSS et le barème IR du mois ne sont pas réduits.
+- **mois incomplet** (entrée, sortie, absence non payée) : chaque jour de travail manquant retire 1/26 du salaire de base ; au-delà de 13 jours manquants, seuls les jours travaillés sont payés. Le dimanche n'est pas compté. C'est une convention d'usage : la loi ne fixe pas de formule, vérifiez votre contrat ou votre convention. Le plafond CNSS et le barème IR du mois ne sont pas réduits ;
+- **heures supplémentaires et prime d'ancienneté** : ajoutées au salaire et soumises à 100 % à la CNSS, à l'AMO et à l'IR. Une heure vaut le salaire de base mensuel × 12 / 2 288. La prime se calcule sur le salaire de base payé et les heures supplémentaires ; les autres primes n'y sont pas ajoutées : vérifiez si elles doivent l'être (articles 202 et 353).
 
 Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté avec la raison exacte (par exemple « Personnes à charge non renseignées »), sans bloquer les autres. Relancer le calcul ne refait pas un bulletin déjà établi.
 
@@ -326,6 +327,8 @@ Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté
 - **Documents à imprimer** (sur la fiche) : attestations de travail, de salaire, d'ancienneté et de présence, certificat de travail, contrat de travail. Si une information manque, HisabPro indique laquelle au lieu de l'inventer. Le certificat n'est disponible qu'après la sortie du salarié. Le contrat est un **modèle à adapter** : complétez les passages « [À COMPLÉTER…] », modifiez, ajoutez ou retirez des articles, puis faites-le relire avant signature.
 - **Reprendre un salarié déjà enregistré** : reprend une fiche existante sans tout ressaisir.
 - **Congés & absences** : ajoutez un congé, une maladie ou une autre absence, puis approuvez-la. Une absence **non payée** réduit le salaire du mois ; une absence **payée** ne le change pas. Une absence non payée encore à décider bloque la paie du salarié. Si le bulletin du mois existe déjà, annulez-le d'abord. Le **solde de congés** s'affiche après la saisie d'un solde de départ : c'est une estimation (Code du travail, articles 231 et 232).
+- **Pointage** (facultatif) : notez l'arrivée, la pause, la reprise et le départ de chaque jour ; « Remplir les jours vides » applique l'horaire habituel. HisabPro compte les heures, les retards et les **heures supplémentaires** au-delà de 44 heures par semaine : +25 % le jour, +50 % la nuit (21 h à 6 h), +50 % et +100 % le jour de repos (Code du travail, article 201). Vous pouvez aussi saisir ces heures à la main, avec leur source. Le pointage doit être **approuvé** avant la paie. Un retard ou un jour sans pointage ne réduit pas le salaire : ajoutez une absence non payée si nécessaire.
+- **Prime d'ancienneté** : dans l'onglet Pointage, cliquez sur **Régler**. Elle est due par la loi après deux ans de service (5 %, puis 10 % après 5 ans, 15 % après 12 ans, 20 % après 20 ans, 25 % après 25 ans), sauf si le salaire tient déjà compte de l'ancienneté (article 350). « Cas particulier » permet d'exclure un salarié ou de compter son ancienneté depuis une autre date. Tant que rien n'est réglé, la paie affiche un rappel et ne calcule pas la prime.
 - **Demandes à traiter** : les modifications en attente de validation.
 - **Habilitations** (administrateur) : qui peut voir l'identité, voir les salaires, préparer, valider ; mode de validation.
 
@@ -461,7 +464,7 @@ On ne modifie pas une écriture définitive : **contrepassez-la** (bouton *Contr
 
 ### 7.7 Pourquoi un salarié est « À compléter » dans la paie ?
 
-La raison est affichée : personnes à charge non renseignées, absence non payée à décider, salaire modifié en cours de mois, contrat ou salaire non validé, prime non approuvée, cotisation non approuvée… Complétez la fiche ou la donnée indiquée, puis relancez le calcul.
+La raison est affichée : personnes à charge non renseignées, absence non payée à décider, pointage à approuver, salaire modifié en cours de mois, contrat ou salaire non validé, prime non approuvée, cotisation non approuvée… Complétez la fiche ou la donnée indiquée, puis relancez le calcul.
 
 ### 7.8 Pourquoi une page Paie affiche « Mise en service de la paie » ?
 

@@ -9,6 +9,7 @@ import s from './Personnel.module.css'
 import PersonnelCoffre,{ConfigurationCoffre,telechargerPiecePrivee} from '../components/PersonnelCoffre.jsx'
 import PersonnelDocuments from '../components/PersonnelDocuments.jsx'
 import PersonnelAbsences from '../components/PersonnelAbsences.jsx'
+import PersonnelPointage from '../components/PersonnelPointage.jsx'
 
 const BASE='/personnel-paie'
 const ETATS={BROUILLON:'Brouillon',A_VALIDER:'À valider',ACTIF:'Actif',SUSPENDU:'Suspendu',SORTI:'Sorti',SOUMIS:'Soumise',APPROUVE:'Approuvée',REJETE:'Rejetée'}
@@ -111,19 +112,21 @@ export default function Personnel({indisponible=false}){
   else if(!cap('lire_identite'))corps=<div role="alert" className={s.notice}>Accès Personnel restreint. Demandez une habilitation de consultation.</div>
   else if(indisponible)corps=<div className={s.notice}><h2>Rubrique à venir</h2><p>Cette rubrique n’est pas encore disponible.</p><Link to={`${BASE}/personnel`} className={s.lien}>Revenir au Personnel</Link></div>
   else if(location.pathname.endsWith('/absences'))corps=<PersonnelAbsences droits={droits} aujourdHui={aujourdHui}/>
+  else if(location.pathname.endsWith('/pointage'))corps=<PersonnelPointage droits={droits} aujourdHui={aujourdHui}/>
   else if(location.pathname.endsWith('/demandes'))corps=<Demandes droits={droits}/>
   else if(params.employeId)corps=<Fiche key={params.employeId} id={params.employeId} droits={droits}/>
   else corps=<Dossiers droits={droits}/>
   return <div className={s.page}><header className={s.entete}><div><h1>Personnel & Paie</h1><p>{societe?.raison_sociale} · Salariés, contrats et salaires</p></div>
     <button className={s.secondaire} disabled={contexte.chargement} onClick={contexte.recharger}><i className="ti ti-refresh" aria-hidden="true"/>Actualiser</button></header>
     <nav className={s.onglets} aria-label="Rubrique Personnel">
-      <Link className={location.pathname.includes('/personnel')&&!/\/(demandes|acces|absences)$/.test(location.pathname)?s.actif:''} to={`${BASE}/personnel`}>Salariés</Link>
+      <Link className={location.pathname.includes('/personnel')&&!/\/(demandes|acces|absences|pointage)$/.test(location.pathname)?s.actif:''} to={`${BASE}/personnel`}>Salariés</Link>
       {cap('lire_identite')&&<Link className={location.pathname.endsWith('/demandes')?s.actif:''} to={`${BASE}/demandes`}>Demandes à traiter</Link>}
       {cap('lire_identite')&&<Link className={location.pathname.endsWith('/absences')?s.actif:''} to={`${BASE}/absences`}>Congés & absences</Link>}
+      {cap('lire_identite')&&<Link className={location.pathname.endsWith('/pointage')?s.actif:''} to={`${BASE}/pointage`}>Pointage</Link>}
       {admin&&<Link className={location.pathname.endsWith('/acces')?s.actif:''} to={`${BASE}/acces`}>Habilitations</Link>}
       {contexte.user?.role!=='personnel'&&<Link to="/cnss">Espace historique</Link>}
     </nav><div className={s.contenu} key={contexte.version}>
-      {contexte.acces?.mode==='protege'&&cap('lire_identite')&&!/\/(acces|absences)$/.test(location.pathname)&&<div className={s.filtres}>
+      {contexte.acces?.mode==='protege'&&cap('lire_identite')&&!/\/(acces|absences|pointage)$/.test(location.pathname)&&<div className={s.filtres}>
         <Champ label="Consulter les conditions au"><input type="date" value={au} onChange={e=>setAu(e.target.value||aujourdHui())}/></Champ>
         <p className={s.discret}>Les propositions restent séparées des conditions approuvées. La création d’un dossier ne génère pas d’écriture comptable.</p>
       </div>}{corps}

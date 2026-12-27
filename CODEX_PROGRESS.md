@@ -39473,3 +39473,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Etape 4 apres accord : pointage, heures supplementaires, prime d anciennete ; corriger les trois tests a date depassee
 
 <!-- CODEX_STEP {"id": "RH-987", "objectif": "Étape 3 paie : absences et congés reliés à la paie, mois incomplets (entrée/sortie), taxe de formation professionnelle", "fichiers": ["hisabpro-backend/services/paie_campagnes_service.py paie_mois paie_bulletins src/pages/PaieDuMois.jsx"], "fait": "Conges/absences (migration 135), soldes estimes, paie du mois au 26e pour entree, sortie et absence non payee, taxe de formation professionnelle 1,6 % (decret 2-73-633), message precis si une cotisation n est pas approuvee, guides", "tests": "987 : 5 isoles, 3 E2E, unitaires OK ; E2E 975/976/971/968/893/897/881/986 OK ; regressions paie/personnel OK sauf 893, 899 et 909 : une date future codee en dur (novembre 2026) est passee ; 885 crypto OK avec basetemp dans le projet ; build Vite OK", "limites": "1/26 par jour, plafond CNSS et bareme IR non reduits : hypotheses sans texte officiel trouve ; indemnites de fin de contrat non calculees ; migration 135 non appliquee sur la base locale ; suites 901-917 isolees et E2E 899-921 non relancees", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_987_Conges_Absences_Mois_Incomplets.zip", "prochaine": "Etape 4 apres accord : pointage, heures supplementaires, prime d anciennete ; corriger les trois tests a date depassee", "statut": "termine", "date_utc": "2026-12-27T21:27:49+00:00"} -->
+
+## Journal actif — RH-988 — en_cours — 2026-12-27T22:34:46+00:00
+
+- Objectif : Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée
+- Fichiers : 136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Écrire la migration 136 et le moteur de temps
+
+<!-- CODEX_STEP {"id": "RH-988", "objectif": "Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée", "fichiers": ["136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Écrire la migration 136 et le moteur de temps", "statut": "en_cours", "date_utc": "2026-12-27T22:34:46+00:00"} -->
+
+## Journal actif — RH-988 — en_cours — 2026-12-27T22:40:51+00:00
+
+- Objectif : Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée
+- Fichiers : 136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx
+- Accompli / point exact : Migration 136, moteur de temps, service/routeur pointage, liaison brut/mois/bulletin
+- Tests et preuves : 988 unitaires (avec 987) 41 OK, 988 isolés 4 OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Écran PersonnelPointage.jsx, tests 893/899/909, E2E 988, guides, ZIP
+
+<!-- CODEX_STEP {"id": "RH-988", "objectif": "Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée", "fichiers": ["136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx"], "fait": "Migration 136, moteur de temps, service/routeur pointage, liaison brut/mois/bulletin", "tests": "988 unitaires (avec 987) 41 OK, 988 isolés 4 OK", "limites": "À préciser.", "zip": null, "prochaine": "Écran PersonnelPointage.jsx, tests 893/899/909, E2E 988, guides, ZIP", "statut": "en_cours", "date_utc": "2026-12-27T22:40:51+00:00"} -->
+
+## Journal actif — RH-988 — en_cours — 2026-12-27T22:48:31+00:00
+
+- Objectif : Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée
+- Fichiers : 136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx
+- Accompli / point exact : Écran Pointage, tests 893/899/909 corrigés
+- Tests et preuves : 988 E2E 2 OK ; 893, 899, 909, 968, 974, 987 isolés OK ; build OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Régressions E2E et isolées restantes, guides, ZIP, commit
+
+<!-- CODEX_STEP {"id": "RH-988", "objectif": "Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée", "fichiers": ["136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx"], "fait": "Écran Pointage, tests 893/899/909 corrigés", "tests": "988 E2E 2 OK ; 893, 899, 909, 968, 974, 987 isolés OK ; build OK", "limites": "À préciser.", "zip": null, "prochaine": "Régressions E2E et isolées restantes, guides, ZIP, commit", "statut": "en_cours", "date_utc": "2026-12-27T22:48:31+00:00"} -->
+
+## Journal actif — RH-988 — termine — 2026-12-27T23:05:30+00:00
+
+- Objectif : Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée
+- Fichiers : 136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx
+- Accompli / point exact : Pointage mensuel, heures supplementaires (art. 201), jours feries travailles, prime d'anciennete (art. 350) avec reglage et cas particuliers, ajoutes au calcul en un clic et au bulletin ; migration 136 ; tests 893/899/909 corriges ; guides
+- Tests et preuves : 541 unitaires OK ; 988 : 4 isoles et 2 E2E OK ; regressions isolees 877 889 891 893 897 899 901 905 907 909 911 913 915 917 919 921 957 968 974 986 987 OK ; E2E 893 897 899 909 921 968 969 971 975 976 987 OK ; build OK
+- PostgreSQL réel / navigateur / limites : Salaires horaires/journaliers et temps partiel non traites ; conventions a confirmer par le cabinet ; migration 136 non appliquee sur la base locale ; E2E 889 891 901-907 911-919 et suites de restauration non relances
+- ZIP : C:\Users\Y_N_e\hisabpro - GPT - Claude check\HisabPro_988_Pointage_Heures_Sup_Anciennete.zip
+- Prochaine action : Etape 5 apres accord : candidatures, organigramme, photo du salarie
+
+<!-- CODEX_STEP {"id": "RH-988", "objectif": "Étape 4 paie : pointage, heures supplémentaires, prime d'ancienneté ; tests 893/899/909 à date dépassée", "fichiers": ["136 SQL, services/paie_temps_moteur.py, personnel_pointage_service.py, paie_campagnes/mois/bulletins, PersonnelPointage.jsx"], "fait": "Pointage mensuel, heures supplementaires (art. 201), jours feries travailles, prime d'anciennete (art. 350) avec reglage et cas particuliers, ajoutes au calcul en un clic et au bulletin ; migration 136 ; tests 893/899/909 corriges ; guides", "tests": "541 unitaires OK ; 988 : 4 isoles et 2 E2E OK ; regressions isolees 877 889 891 893 897 899 901 905 907 909 911 913 915 917 919 921 957 968 974 986 987 OK ; E2E 893 897 899 909 921 968 969 971 975 976 987 OK ; build OK", "limites": "Salaires horaires/journaliers et temps partiel non traites ; conventions a confirmer par le cabinet ; migration 136 non appliquee sur la base locale ; E2E 889 891 901-907 911-919 et suites de restauration non relances", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_988_Pointage_Heures_Sup_Anciennete.zip", "prochaine": "Etape 5 apres accord : candidatures, organigramme, photo du salarie", "statut": "termine", "date_utc": "2026-12-27T23:05:30+00:00"} -->

@@ -9,6 +9,7 @@ from test_paie891_variables_isole import (
     application093,application092,application091,application090,application089,application087,migration,cles_coffre885,
     equipe,client,ok,role_client,grant,activer,CAPS,comptabilite,rubrique,envoyer,submit,choix,V,E,dec,contenu_rubrique,creation,W,decision,proposition,soumettre,approuver,refuser)
 from postgres_isole import verifier_cible_isolee
+from versions_anterieures import approuver_en_octobre
 from recette_restauration_consolidee_084 import empreintes_tables
 
 R=Path(__file__).resolve().parents[1];T='/api/employes/personnel/traitement'
@@ -74,10 +75,10 @@ def test_893_modifications_intramensuelles_et_retenues_non_supposees(equipe):
     e2,_=salarie(eq,'RET893');rid=rubrique(eq,nature='RETENUE');gain(eq,e2,rid,montant='100.00')
     q=simuler(eq,[e2]);assert 'IMPACT_A_QUALIFIER' in codes(q) and q['contenu']['totaux']['brut'] is None
 
-def test_893_source_rubrique_future_ne_reecrit_pas_variable(equipe):
+def test_893_source_rubrique_future_ne_reecrit_pas_variable(application,equipe):
     eq=equipe;eid,_=salarie(eq);rid=rubrique(eq);v=gain(eq,eid,rid);ancien=ok(eq['a'].get(f'{V}/{v["id"]}'))
     version=ok(eq['a'].post(f'{E}/{rid}/versions',json={'version_attendue':1,'contenu':contenu_rubrique(date_debut='2026-11-10'),'motif':'Version future fictive893'}),201)
-    ok(eq['b'].post(f'{E}/versions/{version["id"]}/approuver',json=dec()))
+    approuver_en_octobre(application,'paie_rubrique_versions',version['id'],eq['bid'])
     q=simuler(eq,[eid]);assert 'SOURCE_VARIABLE_CHANGEE' in codes(q) and q['contenu']['totaux']['brut'] is None
     assert ok(eq['a'].get(f'{V}/{v["id"]}'))==ancien
 

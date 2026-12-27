@@ -14,6 +14,7 @@ from test_paie893_campagnes_isole import salarie,gain,simuler as brut,envoyer,su
 from test_paie897_social_isole import creer,version,contenu
 from test_paie899_social_isole import calculer,C
 from postgres_isole import verifier_cible_isolee
+from versions_anterieures import approuver_en_octobre
 from recette_restauration_consolidee_084 import empreintes_tables
 
 R=Path(__file__).resolve().parents[1];F='/api/employes/personnel/fiscalite/preparations'
@@ -93,9 +94,9 @@ def test_909_source_changee_et_snapshot_fiscal_initial_intact(equipe):
     assert ok(eq['a'].get(f'{F}/{r["id"]}'))['contenu']==r['contenu']
 
 
-def test_909_qualification_sociale_changee_dans_mois_bloquante(equipe):
+def test_909_qualification_sociale_changee_dans_mois_bloquante(application,equipe):
     eq=equipe;eid,_,_,s,bs=preparer(eq);c=contenu(date_debut='2026-11-15',taux_salarial='1',taux_patronal='2',plafond='6000.00',composants=['B1'],deductibilite_ir=preuve('NON_DEDUCTIBLE'))
-    n=version(eq,bs[0],c);ok(eq['b'].post(f'{S}/versions/{n["id"]}/approuver',json=dec(verification_reglementaire_confirmee=True)))
+    n=version(eq,bs[0],c);approuver_en_octobre(application,'paie_branche_sociale_versions',n['id'],eq['bid'],True)
     r=calcul_fiscal(eq,eid,s)['contenu'];assert not r['complet_pour_bases'] and r['totaux']['brut_imposable'] is None
 
 
