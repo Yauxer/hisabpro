@@ -39917,3 +39917,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Etape 6 : tableaux absents (dotations, stocks), titres officiels requis
 
 <!-- CODEX_STEP {"id": "LF-997", "objectif": "Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK", "fichiers": ["src/pages/LiasseFiscale.jsx", "hisabpro-backend/services/liasse_service.py"], "fait": "Classeur Excel serveur (un onglet par tableau), 4 controles de rapprochement, tests migres, docs", "tests": "Unitaires et voisins 179 OK ; isoles 23 OK (996, 995, archive, navigation, bilan detaille, 943, 807, logos, 805, 803, 997) ; build OK ; test_patch128 1 erreur anterieure (stub models), verifiee sur dbc20d3", "limites": "Balances et restauration non relancees ; validation comptable des controles a faire", "zip": "HisabPro_997_Liasse_Excel_Controles.zip", "prochaine": "Etape 6 : tableaux absents (dotations, stocks), titres officiels requis", "statut": "termine", "date_utc": "2026-12-28T15:05:01+00:00"} -->
+
+## Journal actif — LF-998 — en_cours — 2026-12-28T20:56:45+00:00
+
+- Objectif : Tableaux absents de la liasse : sources, puis développement après accord
+- Fichiers : docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Attendre l'accord de l'utilisateur, puis tableaux 16 et 20
+
+<!-- CODEX_STEP {"id": "LF-998", "objectif": "Tableaux absents de la liasse : sources, puis développement après accord", "fichiers": ["docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Attendre l'accord de l'utilisateur, puis tableaux 16 et 20", "statut": "en_cours", "date_utc": "2026-12-28T20:56:45+00:00"} -->
+
+## Journal actif — LF-998 — en_cours — 2026-12-28T20:56:46+00:00
+
+- Objectif : Tableaux absents de la liasse : sources, puis développement après accord
+- Fichiers : docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md
+- Accompli / point exact : Recherche DGI : imprimé vierge non trouvé ; structures 16, 18, 19, 20 relevées dans trois liasses publiées
+- Tests et preuves : Aucun, documentation seule
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Attendre l'accord de l'utilisateur, puis tableaux 16 et 20
+
+<!-- CODEX_STEP {"id": "LF-998", "objectif": "Tableaux absents de la liasse : sources, puis développement après accord", "fichiers": ["docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md"], "fait": "Recherche DGI : imprimé vierge non trouvé ; structures 16, 18, 19, 20 relevées dans trois liasses publiées", "tests": "Aucun, documentation seule", "limites": "À préciser.", "zip": null, "prochaine": "Attendre l'accord de l'utilisateur, puis tableaux 16 et 20", "statut": "en_cours", "date_utc": "2026-12-28T20:56:46+00:00"} -->
+
+## Journal actif — LF-998 — en_cours — 2026-12-28T21:23:49+00:00
+
+- Objectif : Tableaux absents de la liasse : sources, puis développement après accord
+- Fichiers : hisabpro-backend/services/liasse_annexes_service.py
+- Accompli / point exact : Accord reçu : état de dotations (registre) et état des stocks (écritures), service liasse_annexes_service.py
+- Tests et preuves : Aucun, documentation seule
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Tests, documentation, ZIP 998, commit et envoi
+
+<!-- CODEX_STEP {"id": "LF-998", "objectif": "Tableaux absents de la liasse : sources, puis développement après accord", "fichiers": ["hisabpro-backend/services/liasse_annexes_service.py"], "fait": "Accord reçu : état de dotations (registre) et état des stocks (écritures), service liasse_annexes_service.py", "tests": "Aucun, documentation seule", "limites": "À préciser.", "zip": null, "prochaine": "Tests, documentation, ZIP 998, commit et envoi", "statut": "en_cours", "date_utc": "2026-12-28T21:23:49+00:00"} -->
+
+## Journal actif — LF-998 — termine — 2026-12-28T22:14:46+00:00
+
+- Objectif : Tableaux absents de la liasse : sources, puis développement après accord
+- Fichiers : hisabpro-backend/services/liasse_annexes_service.py
+- Accompli / point exact : État de dotations aux amortissements et état détaillé des stocks : écran, PDF, Excel, contrôles en alerte, documentation
+- Tests et preuves : Exécutés ici : calculs et voisins 570 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002) ; bases isolées 23 réussis, 807 en 1440 échoué une fois sous charge (page encore en chargement) puis réussi seul ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres, test_patch03 et 05a sans test collecté
+- PostgreSQL réel / navigateur / limites : Imprimé officiel DGI non obtenu ; réévaluation, biens immeubles/meubles, pièces détachées, carburants à compléter ; export XML bloqué
+- ZIP : HisabPro_998_Amortissements_Stocks.zip
+- Prochaine action : Tableaux 19 (locations) et 18 (intérêts des emprunts), sur accord de l'utilisateur
+
+<!-- CODEX_STEP {"id": "LF-998", "objectif": "Tableaux absents de la liasse : sources, puis développement après accord", "fichiers": ["hisabpro-backend/services/liasse_annexes_service.py"], "fait": "État de dotations aux amortissements et état détaillé des stocks : écran, PDF, Excel, contrôles en alerte, documentation", "tests": "Exécutés ici : calculs et voisins 570 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002) ; bases isolées 23 réussis, 807 en 1440 échoué une fois sous charge (page encore en chargement) puis réussi seul ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres, test_patch03 et 05a sans test collecté", "limites": "Imprimé officiel DGI non obtenu ; réévaluation, biens immeubles/meubles, pièces détachées, carburants à compléter ; export XML bloqué", "zip": "HisabPro_998_Amortissements_Stocks.zip", "prochaine": "Tableaux 19 (locations) et 18 (intérêts des emprunts), sur accord de l'utilisateur", "statut": "termine", "date_utc": "2026-12-28T22:14:46+00:00"} -->

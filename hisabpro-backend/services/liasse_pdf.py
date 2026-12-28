@@ -50,9 +50,9 @@ def generer_liasse_pdf(data):
     for c in controls.get("items",[]): rows.append(["OK" if c.get("ok") else ("BLOQUANT" if c.get("bloquant") else "ALERTE"),_p(c.get("libelle"),styles["HPSmall"]),_p(c.get("details"),styles["HPSmall"])])
     tb=Table(rows,colWidths=[25*mm,95*mm,135*mm],repeatRows=1); tb.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7.5),("VALIGN",(0,0),(-1,-1),"TOP") ])); story += [tb,PageBreak()]
 
-    def money_table(title, headers, rows, widths=None, montants=3, marge=3):
+    def money_table(title, headers, rows, widths=None, montants=3, marge=3, droite=None):
         story.append(Paragraph(title,styles["HPH2"])); data_rows=[[ _p(h,styles["HPSmall"]) for h in headers]]+rows
-        tab=Table(data_rows,colWidths=widths,repeatRows=1); tab.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP"),("ALIGN",(-montants,1),(-1,-1),"RIGHT"),("TOPPADDING",(0,1),(-1,-1),marge),("BOTTOMPADDING",(0,1),(-1,-1),marge) ])); story.extend([tab,Spacer(1,4*mm)])
+        tab=Table(data_rows,colWidths=widths,repeatRows=1); tab.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP"),*(("ALIGN",(i,1),(i,-1),"RIGHT") for i in (droite if droite is not None else range(-montants,0))),("TOPPADDING",(0,1),(-1,-1),marge),("BOTTOMPADDING",(0,1),(-1,-1),marge) ])); story.extend([tab,Spacer(1,4*mm)])
 
     bilan=data.get("etats",{}).get("bilan",{})
     ar=[]
@@ -91,18 +91,21 @@ def generer_liasse_pdf(data):
         for t in trouves:
             nums=[c for c in t["colonnes"] if c.get("num")]; codes=len(t["colonnes"])-len(nums)-1
             large=min(38,170/len(nums)); largeurs=[18*mm]*codes+[(246-18*codes-large*len(nums))*mm]+[large*mm]*len(nums)
+            if t["colonnes"][0].get("poids"):
+                somme=sum(c["poids"] for c in t["colonnes"]); largeurs=[262*c["poids"]/somme*mm for c in t["colonnes"]]
             def cellule(r,c):
                 v=r.get(c["cle"])
                 if c.get("num"): return "" if v is None else _f(v)
                 if c["cle"]=="libelle": return Paragraph(f"<b>{escape(str(v))}</b>",styles["HPSmall"]) if r["type"]!="ligne" else _p(v,styles["HPDetail"])
-                return v or ""
-            money_table(t["titre"],[c["label"] for c in t["colonnes"]],[[cellule(r,c) for c in t["colonnes"]] for r in t["lignes"]],largeurs,montants=len(nums),marge=1 if onglet=="FISCAL" else 2)
+                return _p(v,styles["HPSmall"]) if v else ""
+            money_table(t["titre"],[c["label"] for c in t["colonnes"]],[[cellule(r,c) for c in t["colonnes"]] for r in t["lignes"]],largeurs,droite=[i for i,c in enumerate(t["colonnes"]) if c.get("num")],marge=1 if onglet in ("FISCAL","STOCKS") else 2)
             for note in t.get("notes") or []: story.append(_p(note,styles["HPSmall"]))
             if t is not trouves[-1]: story.append(PageBreak())
         return bool(trouves)
 
     if tableaux("POSTES"): story.append(PageBreak())
     if tableaux("IMMO"): story.append(PageBreak())
+    if tableaux("STOCKS"): story.append(PageBreak())
     passage=[[ _p(r.get("rubrique"),styles["HPSmall"]),_f(r.get("montant"))] for r in data.get("fiscal",{}).get("passage_resultat_fiscal",[])]
     if not tableaux("FISCAL"): money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
     else: story.append(PageBreak())

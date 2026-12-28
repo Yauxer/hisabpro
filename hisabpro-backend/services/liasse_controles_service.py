@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Rapprochements entre tableaux avant finalisation (lot 997). Lecture seule."""
+"""Rapprochements entre tableaux avant finalisation (lots 997 et 998). Lecture seule."""
 from __future__ import annotations
 
 from decimal import Decimal
 
+from services.liasse_annexes_service import ecarts_dotations
 from services.liasse_tableaux_service import ZERO, money
 
 MARGE = Decimal("0.01")
@@ -36,10 +37,29 @@ def controles_tableaux(tableaux, bilan, soldes_n1, n1_disponible):
         ecarts = [_ecart("Valeurs brutes", total("IMMOBILISATIONS", "debut"), -_net(soldes_n1, ("21", "22", "23")), "fin N-1"),
                   _ecart("Amortissements", total("AMORTISSEMENTS", "debut"), _net(soldes_n1, ("28",)), "fin N-1"),
                   _ecart("Provisions", total("PROVISIONS", "debut"), _net(soldes_n1, ("29", "135", "15", "39", "45", "59")), "fin N-1")]
+        if "STOCKS" in t: ecarts.append(_ecart("Stocks bruts", total("STOCKS", "initial_brut"), -_net(soldes_n1, ("31",)), "fin N-1"))
         out.append(("TABLEAUX_OUVERTURE", "Début des tableaux égal à la fin de l'exercice précédent", not any(ecarts),
                     " ".join(filter(None, ecarts)) + (" Vérifiez les à-nouveaux." if any(ecarts) else ""), False))
     flous = [x["titre"] for x in (t[c] for c in ("IMMOBILISATIONS", "AMORTISSEMENTS", "PROVISIONS")) if any(l.get("autres") for l in x["lignes"])]
     out.append(("TABLEAUX_A_PRECISER", "Aucun mouvement à préciser dans les tableaux", not flous, ("À préciser : " + ", ".join(flous) + ".") if flous else "", False))
+    return out
+
+
+def controles_annexes(tableaux, bilan, soldes):
+    """Lot 998, alertes seules : registre ↔ dotations comptabilisées, stocks ↔ bilan et variations du CPC."""
+    t = {x["code"]: x for x in tableaux}
+    if not {"AMORTISSEMENTS", "DOTATIONS", "STOCKS"} <= set(t): return []
+    ecarts = ecarts_dotations(t["DOTATIONS"], t["AMORTISSEMENTS"])
+    detail = "".join(f"{r}, {n} : registre {a:.2f} / comptabilité {b:.2f} MAD. " for r, n, a, b in ecarts)
+    out = [("DOTATIONS_REGISTRE", "Amortissements du registre égaux à la comptabilité", not ecarts,
+            detail + "Comptabilisez les dotations manquantes ou complétez le registre des immobilisations." if ecarts else "", False)]
+    total = t["STOCKS"]["lignes"][-1]; final, initial = money(total["final_brut"]), money(total["initial_brut"])
+    stock = next((r for r in bilan["actif"]["circulant"] if r["code"] == "31"), {})
+    details = [_ecart("Stock final brut", final, money(stock.get("brut")), "bilan"), _ecart("Provisions sur stocks", money(total["final_prov"]), money(stock.get("amort_prov")), "bilan")]
+    variation = -_net(soldes, ("6114", "6124", "713"))
+    if abs(initial - final - variation) > MARGE:
+        details.append(f"Variation de stock : tableau {initial - final:.2f} / comptes 6114, 6124 et 713 {variation:.2f} MAD. Vérifiez l'écriture de variation des stocks.")
+    out.append(("ETAT_STOCKS", "État des stocks cohérent avec le bilan et le CPC", not any(details), " ".join(filter(None, details)), False))
     return out
 
 

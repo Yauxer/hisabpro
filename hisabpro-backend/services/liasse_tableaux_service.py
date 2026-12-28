@@ -200,17 +200,19 @@ def _mouvements(ecritures, sorties):
 PLUS = {"acquisition", "production", "virement_plus", "dotation", "dot_exploitation", "dot_financier", "dot_non_courant", "autres"}
 
 
-def _lignes_rubriques(ouverture, cumul, colonnes, position, sens):
-    """`position` : 0 pour les valeurs brutes, 1 pour les amortissements."""
-    def rubrique(compte):
-        trouves = [(len(r[1 + position]), s, r[0]) for s, _, rs in RUBRIQUES for r in rs if compte.startswith(r[1 + position])]
-        return max(trouves)[1:] if trouves else None
+def rubrique(compte, position):
+    """(section, libellé) du compte ; `position` : 0 pour les valeurs brutes, 1 pour les amortissements."""
+    trouves = [(len(r[1 + position]), s, r[0]) for s, _, rs in RUBRIQUES for r in rs if compte.startswith(r[1 + position])]
+    if trouves: return max(trouves)[1:]
+    return next(((s, "Autres comptes de la rubrique") for s, racines, _ in RUBRIQUES if compte.startswith(racines[position])), None)
 
+
+def _lignes_rubriques(ouverture, cumul, colonnes, position, sens):
     valeurs = defaultdict(lambda: defaultdict(lambda: ZERO))
     for section, racines, _ in RUBRIQUES:
         for compte in set(ouverture) | set(cumul):
             if not compte.startswith(racines[position]): continue
-            cle = rubrique(compte) or (section, "Autres comptes de la rubrique")
+            cle = rubrique(compte, position)
             valeurs[cle]["debut"] += sens * ouverture.get(compte, ZERO)
             for col, v in cumul.get(compte, {}).items(): valeurs[cle][col] += v
     return _presenter([(s, [r[0] for r in rs] + ["Autres comptes de la rubrique"]) for s, _, rs in RUBRIQUES], valeurs, colonnes)
@@ -341,7 +343,7 @@ def lire_ecritures(db, societe_id, exercice):
     import models
     from services.etats_synthese_service import _est_cloture_technique
     E, L = models.Ecriture, models.LigneEcriture
-    suivis = ("21", "22", "23", "28", "29", "39", "59", "135", "15", "45")
+    suivis = ("21", "22", "23", "28", "29", "39", "59", "135", "15", "45", "31")
     base = (E.societe_id == societe_id, E.exercice == exercice, E.est_validee.is_(True), ~_est_cloture_technique())
     from sqlalchemy import or_, select
     ids = select(L.ecriture_id).join(E, E.id == L.ecriture_id).where(*base, or_(*(L.compte.like(p + "%") for p in suivis)))
@@ -357,5 +359,9 @@ def lire_ecritures(db, societe_id, exercice):
 
 
 def construire_tableaux(db, societe_id, exercice, soldes, soldes_n1, n1_disponible, fiscal):
+    from services.liasse_annexes_service import construire_annexes
     passage = passage_fiscal(fiscal, int(exercice))
-    return [postes_cpc(soldes, soldes_n1, n1_disponible), *tableaux_immobilisations(*lire_ecritures(db, societe_id, exercice))] + ([passage] if passage else [])
+    ecritures, sorties = lire_ecritures(db, societe_id, exercice)
+    immos, amorts, provs = tableaux_immobilisations(ecritures, sorties)
+    dotations, stocks = construire_annexes(db, societe_id, exercice, soldes, ecritures, amorts)
+    return [postes_cpc(soldes, soldes_n1, n1_disponible), immos, amorts, dotations, provs, stocks] + ([passage] if passage else [])

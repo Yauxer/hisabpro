@@ -27,13 +27,20 @@ FIN, MOYEN = Side(style="thin", color="BFBFBF"), Side(style="medium", color="595
 MONTANT = "#,##0.00"
 
 FEUILLES = {"POSTES_CPC": "Postes CPC", "IMMOBILISATIONS": "Immobilisations", "AMORTISSEMENTS": "Amortissements",
-            "PROVISIONS": "Provisions", "PASSAGE": "Passage fiscal"}
+            "DOTATIONS": "Dotations", "PROVISIONS": "Provisions", "STOCKS": "Stocks", "PASSAGE": "Passage fiscal"}
 # En-têtes regroupés, comme sur les imprimés habituels.
 GROUPES = {"IMMOBILISATIONS": {"acquisition": "Augmentations", "production": "Augmentations", "virement_plus": "Augmentations",
                               "cession": "Diminutions", "retrait": "Diminutions", "virement_moins": "Diminutions"},
            "PROVISIONS": {"dot_exploitation": "Dotations", "dot_financier": "Dotations", "dot_non_courant": "Dotations",
-                          "rep_exploitation": "Reprises", "rep_financier": "Reprises", "rep_non_courant": "Reprises"}}
-COURTS = {"virement_plus": "Virement", "virement_moins": "Virement", "dot_exploitation": "Exploitation", "dot_financier": "Financières",
+                          "rep_exploitation": "Reprises", "rep_financier": "Reprises", "rep_non_courant": "Reprises"},
+           "DOTATIONS": {"prix": "Valeur à amortir", "reevaluee": "Valeur à amortir", "taux": "Amortissements déduits du bénéfice brut",
+                         "duree": "Amortissements déduits du bénéfice brut", "dotation": "Amortissements déduits du bénéfice brut"},
+           "STOCKS": {"final_brut": "Stock final", "final_prov": "Stock final", "final_net": "Stock final",
+                      "initial_brut": "Stock initial", "initial_prov": "Stock initial", "initial_net": "Stock initial"}}
+COURTS = {"reevaluee": "Valeur comptable après réévaluation", "dotation": "Normaux ou accélérés de l'exercice",
+          "final_brut": "Montant brut", "final_prov": "Provision pour dépréciation", "final_net": "Montant net",
+          "initial_brut": "Montant brut", "initial_prov": "Provision pour dépréciation", "initial_net": "Montant net",
+          "virement_plus": "Virement", "virement_moins": "Virement", "dot_exploitation": "Exploitation", "dot_financier": "Financières",
           "dot_non_courant": "Non courantes", "rep_exploitation": "Exploitation", "rep_financier": "Financières", "rep_non_courant": "Non courantes"}
 LABELS = {
     "compte": "Compte", "intitule": "Intitulé", "montant": "Montant", "debut": "Début exercice", "augmentations": "Augmentations",
@@ -278,8 +285,8 @@ def generer_liasse_xlsx(data) -> bytes:
     for t in etats.get("tableaux") or []:
         cols = t["colonnes"]; groupes = GROUPES.get(t["code"], {}); nums = sum(bool(c.get("num")) for c in cols)
         f = _Feuille(wb, FEUILLES.get(t["code"], t["code"]), t["titre"], data,
-                     [17 if c.get("num") else 56 if c["cle"] == "libelle" else 9 for c in cols] if nums > 1 else [80, 22], sommaire)
-        f.entetes([COURTS.get(c["cle"], c["label"]) if groupes else c["label"] for c in cols], [groupes.get(c["cle"]) for c in cols])
+                     [c["poids"] for c in cols] if cols[0].get("poids") else [17 if c.get("num") else 56 if c["cle"] == "libelle" else 9 for c in cols] if nums > 1 else [80, 22], sommaire)
+        f.entetes([COURTS.get(c["cle"], c["label"]) if groupes.get(c["cle"]) else c["label"] for c in cols], [groupes.get(c["cle"]) for c in cols])
         libelle = next(i for i, c in enumerate(cols, 1) if c["cle"] == "libelle")
         for r in t["lignes"]: f.rangee([r.get(c["cle"]) for c in cols], r.get("type") or "ligne", retrait_col=libelle)
         if t.get("notes"):

@@ -24,7 +24,7 @@ import models
 from services.etats_synthese_service import source_etats_synthese
 from services.fec_exercice_service import controler_fec_exercice
 from services.etic_service import construire_etic
-from services.liasse_controles_service import controle_affectation, controles_tableaux, lignes_affectation
+from services.liasse_controles_service import controle_affectation, controles_annexes, controles_tableaux, lignes_affectation
 from services.liasse_tableaux_service import construire_tableaux
 from services.plan_comptable import libelle_compte
 from services.bilan_presentation import lignes_bilan_detaille
@@ -611,7 +611,7 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
     ))
     tableaux=construire_tableaux(db,societe_id,exercice,s,s1,n1_disponible,fiscal)
     c2=next((x.get("contenu") for x in etic.get("sections",[]) if x.get("code")=="C2"),None)
-    checks += [_controle(*c) for c in controles_tableaux(tableaux,bilan,s1,n1_disponible)]
+    checks += [_controle(*c) for c in controles_tableaux(tableaux,bilan,s1,n1_disponible)+controles_annexes(tableaux,bilan,s)]
     checks.append(_controle(*controle_affectation(s,s1,cpc1["resultat_net"],n1_disponible,lignes_affectation(db,societe_id,exercice),c2)))
     bloq=[c for c in checks if c["bloquant"] and not c["ok"]]; warns=[c for c in checks if (not c["bloquant"]) and not c["ok"]]
 
