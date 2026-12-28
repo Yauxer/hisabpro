@@ -5,6 +5,10 @@ décret n° 2-04-469 du 29 décembre 2004, art. 1 (durée du préavis) ; CGI 202
 1 000 000 DH au total pour le licenciement et les dommages et intérêts).
 CNSS : arrêté n° 1314-25, connu par la presse seulement (texte officiel non consulté) : exonération dans la même
 limite, si l'indemnité résulte d'une conciliation, d'une décision de justice ou d'une sentence arbitrale.
+Lot 993 : note circulaire DGI n° 733 (2023), p. 60-61 (un seul plafond de 1 000 000 DH, départ volontaire compris, excédent
+imposable dans les conditions de droit commun) ; note n° 717 (2011, copie), p. 362 (prime de retraite imposable, impôt étalé
+sur quatre ans) ; note circulaire CNSS sur l'assiette (2004, copie ; plafond de 2 080 fois le SMIG horaire ou 260 fois le SMAG
+journalier pour le départ ou la mise à la retraite) ; presse seulement pour l'arrêté n° 1314-25 et pour le SMIG 2026.
 
 Conventions HisabPro, affichées à l'écran et modifiables quand c'est possible :
 - un jour de congé = salaire du mois / 26 ; un jour de préavis = salaire du mois / 30 ;
@@ -16,12 +20,19 @@ from decimal import Decimal as D, ROUND_HALF_UP
 
 from services.paie_presence_moteur import ajouter_mois, nombre
 
-MOTIFS = {'LICENCIEMENT': 'Licenciement', 'FAUTE_GRAVE': 'Licenciement pour faute grave', 'DEMISSION': 'Démission', 'FIN_CDD': 'Fin du contrat à durée déterminée',
+MOTIFS = {'LICENCIEMENT': 'Licenciement', 'DEPART_VOLONTAIRE': 'Départ volontaire négocié', 'FAUTE_GRAVE': 'Licenciement pour faute grave', 'DEMISSION': 'Démission', 'FIN_CDD': 'Fin du contrat à durée déterminée',
           'FIN_ESSAI': "Fin de la période d'essai", 'RETRAITE': 'Départ à la retraite', 'DECES': 'Décès', 'AUTRE': 'Autre fin de contrat'}
 CATEGORIES = {'CADRE': 'Cadre ou assimilé', 'EMPLOYE': 'Employé ou ouvrier'}
 ACCORDS = {'AUCUN': 'Aucun', 'CONCILIATION': "Conciliation devant l'inspecteur du travail", 'DECISION': 'Décision de justice ou sentence arbitrale'}
 TRANCHES = ((5, 96), (10, 144), (15, 192), (None, 240))
 PLAFOND = D(1000000)
+CONVENUES = {'DEPART_VOLONTAIRE': 'Indemnité de départ volontaire', 'RETRAITE': 'Prime de départ à la retraite'}
+SMIG_HORAIRE = {2026: D('17.92')}  # secteur non agricole ; à compléter chaque année
+
+
+def plafond_cnss(annee):
+    """Part du départ volontaire ou de la prime de retraite hors CNSS et AMO ; None si le SMIG de l'année n'est pas connu."""
+    return argent(2080 * SMIG_HORAIRE[annee]) if annee in SMIG_HORAIRE else None
 
 
 def argent(v):
@@ -81,7 +92,7 @@ def jours_conge(solde, reference, entree, sortie, naissance=None):
     return max(D(0), jours)
 
 
-def calculer(s, entree, sortie, cdi, heures_annuelles):
+def calculer(s, entree, sortie, cdi, heures_annuelles, naissance=None):
     """Montants dus et leur traitement. `s` : saisie vérifiée ; renvoie (résultat, erreurs)."""
     erreurs, notes, lignes = [], [], []
     mois_ref, moyen = D(s['salaire_mensuel']), D(s['salaire_moyen'])
@@ -96,7 +107,7 @@ def calculer(s, entree, sortie, cdi, heures_annuelles):
 
     pm, pj = int(s['preavis_mois']), int(s['preavis_jours'])
     if pm or pj:
-        if s['motif'] in ('DEMISSION', 'FAUTE_GRAVE', 'FIN_CDD', 'DECES', 'RETRAITE') and not s['preavis_reference']:
+        if s['motif'] in ('DEMISSION', 'FAUTE_GRAVE', 'FIN_CDD', 'DECES', 'RETRAITE', 'DEPART_VOLONTAIRE') and not s['preavis_reference']:
             erreurs.append(f"{MOTIFS[s['motif']]} : aucun préavis n'est dû par l'employeur dans le cas général. Indiquez la raison du paiement.")
         duree = ' et '.join(x for x in (f'{pm} mois' if pm else '', f"{pj} jour{'s' if pj > 1 else ''}" if pj else '') if x)
         ligne('PREAVIS', f'Indemnité de préavis : {duree}', argent(mois_ref * pm + mois_ref / 30 * pj))
@@ -137,8 +148,36 @@ def calculer(s, entree, sortie, cdi, heures_annuelles):
         notes.append("Sans conciliation ni décision de justice, l'indemnité de licenciement est soumise ici à la CNSS et à l'AMO, mais pas à l'IR. Faites confirmer ce point par votre comptable ou la CNSS.")
     if verse + dommages > PLAFOND:
         notes.append('Au-delà de 1 000 000 DH, les indemnités sont soumises à l’IR (CGI, article 57-7°).')
+    prime, etale = D(s['indemnite_convenue']), s['ir_etale']
+    if s['motif'] in CONVENUES:
+        if prime and not s['indemnite_reference']:
+            erreurs.append("Indiquez la référence de l'accord, du contrat ou de la convention qui fixe le montant.")
+        if prime and s['plafond_cnss'] is None:
+            erreurs.append('Indiquez la part qui n’est pas soumise à la CNSS (0 si tout est soumis).')
+        volontaire = s['motif'] == 'DEPART_VOLONTAIRE'
+        ligne('INDEMNITE_DEPART' if volontaire else 'PRIME_RETRAITE', CONVENUES[s['motif']], prime, min(prime, PLAFOND) if volontaire else 0, min(prime, D(s['plafond_cnss'] or 0)))
+        if volontaire:
+            if not prime:
+                erreurs.append("Indiquez l'indemnité convenue avec le salarié.")
+            notes.append("La loi ne fixe pas de montant pour un départ volontaire : c'est l'accord écrit qui compte. Il est exonéré d'IR jusqu'à 1 000 000 DH (CGI, article 57-7°).")
+        else:
+            notes.append("La loi ne prévoit pas de prime de départ à la retraite : elle vient du contrat, de la convention collective ou du règlement intérieur. Elle est soumise à l'IR.")
+            if naissance and sortie < ajouter_mois(naissance, 60 * 12):
+                notes.append("Le salarié a moins de 60 ans à la sortie : vérifiez qu'il peut partir à la retraite (Code du travail, article 526).")
+            if prime and etale is None:
+                notes.append("Une note de la DGI de 2011 admet de calculer l'impôt de cette prime en l'étalant sur quatre ans. Ici, elle est imposée en entier cette année : demandez à votre comptable si l'étalement s'applique.")
+    elif prime:
+        erreurs.append("L'indemnité convenue concerne seulement un départ volontaire ou un départ à la retraite.")
+    if etale is not None:
+        if s['motif'] != 'RETRAITE' or not prime:
+            erreurs.append("L'impôt étalé concerne seulement une prime de départ à la retraite.")
+        elif not s['ir_etale_reference']:
+            erreurs.append("Indiquez l'origine du calcul de l'impôt étalé.")
+        if D(etale) > prime:
+            erreurs.append("L'impôt étalé ne peut pas dépasser la prime.")
     if s['motif'] == 'DECES':
         notes.append("Les sommes dues sont versées aux ayants droit du salarié (article 257).")
     total = lambda k: sum((D(x[k]) for x in lignes), D(0))
     return {'lignes': lignes, 'total': texte(total('montant')), 'hors_ir': texte(total('hors_ir')), 'hors_cnss': texte(total('hors_cnss')),
-            'tranches': tranches, 'heures': heures, 'licenciement_legal': texte(legale), 'notes': notes}, erreurs
+            'tranches': tranches, 'heures': heures, 'licenciement_legal': texte(legale), 'notes': notes,
+            **({'prime_etalee': {'prime': texte(prime), 'impot': texte(etale)}} if etale is not None else {})}, erreurs

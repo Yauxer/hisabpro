@@ -46,8 +46,12 @@ def reduction_famille(personnes):
     return total
 
 
-def calculer(mois):
-    """`mois` : lignes {mois: [numéros], brut_imposable, base_frais, cotisations, autres, personnes, ir (0 pour le mois à calculer)}."""
+def calculer(mois, etalee=None):
+    """`mois` : lignes {mois: [numéros], brut_imposable, base_frais, cotisations, autres, personnes, ir (0 pour le mois à calculer)}.
+    `etalee` : prime de retraite {prime, impot} sortie du revenu du dernier mois, avec son impôt calculé à part (lot 993)."""
+    if etalee:
+        prime = D(etalee['prime'])
+        mois = [*mois[:-1], {**mois[-1], 'brut_imposable': D(mois[-1]['brut_imposable']) - prime, 'base_frais': D(mois[-1]['base_frais']) - prime}]
     somme = lambda k: sum((D(x[k]) for x in mois), D(0))
     brut = somme('brut_imposable')
     taux = 35 if brut <= SEUIL else 25
@@ -56,7 +60,8 @@ def calculer(mois):
     base = (rni / 10).to_integral_value(rounding=ROUND_CEILING) * 10
     _, avant = ventiler(base)
     famille = min(avant, reduction_famille({m: x['personnes'] for x in mois for m in x['mois']}))
-    impot, retenu = argent(avant - famille), argent(somme('ir'))
+    impot, retenu = argent(avant - famille) + D(etalee['impot'] if etalee else 0), argent(somme('ir'))
     return {'brut_imposable': texte(brut), 'cotisations': texte(somme('cotisations')), 'taux_frais': taux, 'frais_professionnels': texte(frais),
             'autres_deductions': texte(somme('autres')), 'rni': texte(rni), 'base_arrondie': texte(base), 'impot_avant_reduction': texte(avant), 'reduction_famille': texte(famille),
-            'impot_annuel': texte(impot), 'deja_retenu': texte(retenu), 'ir_du_mois': texte(max(D(0), impot - retenu)), 'trop_retenu': texte(max(D(0), retenu - impot))}
+            'impot_annuel': texte(impot), 'deja_retenu': texte(retenu), 'ir_du_mois': texte(max(D(0), impot - retenu)), 'trop_retenu': texte(max(D(0), retenu - impot)),
+            **({'prime_etalee': dict(etalee)} if etalee else {})}

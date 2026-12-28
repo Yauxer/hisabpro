@@ -60,7 +60,7 @@ def test_991_du_dossier_au_brut(application, eq):
     sortir(eq, eid)
     v = ok(eq['a'].get(f'{F}/{eid}'))
     assert v['fin'] is None and v['faits']['cdi'] and v['faits']['anciennete'] == {'annees': 0, 'mois': 11} and v['faits']['preavis_legal']['EMPLOYE'] == {'mois': 0, 'jours': 8}
-    assert v['proposition'] == {'categorie': None, 'jours_conge': None, 'salaire_mensuel': '9000.00', 'salaire_moyen': '9000.00'}, v
+    assert v['proposition'] == {'categorie': None, 'jours_conge': None, 'salaire_mensuel': '9000.00', 'salaire_moyen': '9000.00', 'plafond_cnss': '37273.60'}, v
     assert brut(eq, eid)['brut'] == '4500.00'                                                      # rien de préparé : 13/26 seulement
     c = ok(eq['a'].post(f'{F}/{eid}/calcul', json=saisie())); assert c['total'] == '10393.01' and c['erreurs'] == []
     enregistrer(eq, eid, attendu=400, licenciement_convenu='10')

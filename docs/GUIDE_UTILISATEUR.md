@@ -493,7 +493,7 @@ Sur la version de test en ligne, le serveur se met en veille quand personne ne l
 
 - **Dépôts officiels** : TVA, IS, liasse, CNSS et IR se déposent sur les portails (DGI, Damancom, SIMPL). HisabPro prépare les montants. L'EDI / SIMPL-IS n'est pas activé.
 - **Paie** :
-  - fin de contrat : pas de calcul pour un départ volontaire négocié, une prime de retraite, un contrat à durée déterminée rompu avant son terme ou un préavis dû par le salarié ;
+  - fin de contrat : le départ volontaire négocié et la prime de retraite sont payés pour le montant que vous saisissez ; l'impôt étalé sur quatre ans d'une prime de retraite doit être calculé par votre comptable ; pas de calcul pour un contrat à durée déterminée rompu avant son terme ou un préavis dû par le salarié ;
   - pas de taux de frais professionnels spéciaux (journalistes, VRP, navigants…) ;
   - régularisation IR annuelle en décembre ou au mois de sortie, barème 2026 seulement ; pas de remboursement du trop retenu ni de cumul avec un autre employeur ;
   - 50 salariés au maximum par calcul.

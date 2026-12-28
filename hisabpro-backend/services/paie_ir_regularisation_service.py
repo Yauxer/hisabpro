@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from pydantic import Field, model_validator
 from sqlalchemy import text
 
-from services import paie_bulletins_service as bulletins, paie_campagnes_service as brut, personnel_workflow_service as w
+from services import paie_bulletins_service as bulletins, paie_campagnes_service as brut, personnel_fin_contrat_service as fin_contrat, personnel_workflow_service as w
 from services import paie_ir_regularisation_moteur as moteur
 from services.paie_ir_annuel_moteur import REFERENTIEL
 from services.personnel_workflow_schemas import Base
@@ -127,15 +127,18 @@ def pour_bulletin(db, sid, e, controle, debut, disponible):
     avant, etat, message = preparer(db, sid, e, debut, lignes_annee(db, sid, e['employe_id'], debut.year))
     if etat != 'PRET':
         return None, "Impôt de l'année non régularisé. " + message
-    r = moteur.calculer([*avant, ligne_controle(controle, '0')])
+    r = moteur.calculer([*avant, ligne_controle(controle, '0')], fin_contrat.prime_etalee(db, sid, e['employe_id'], e['date_sortie_approuvee']))
     retenu = max(D(0), min(D(r['ir_du_mois']), disponible))
     r = {'annee': debut.year, **r, 'ir_habituel': bulletins.texte(bulletins.ir_arrondi(controle)), 'ir_retenu': moteur.texte(retenu), 'reste_a_retenir': moteur.texte(D(r['ir_du_mois']) - retenu)}
     return r, message_resultat(r)
 
 
 def message_resultat(r):
+    prime = r.get('prime_etalee')
     r = {k: str(r[k]).replace('.', ',') for k in ('impot_annuel', 'deja_retenu', 'trop_retenu', 'reste_a_retenir')}
     m = f"Impôt de l'année régularisé : {r['impot_annuel']} DH dus, {r['deja_retenu']} DH déjà retenus avant ce mois."
+    if prime:
+        m += f" Dont {prime['impot'].replace('.', ',')} DH pour la prime de retraite, impôt étalé sur quatre ans."
     if r['trop_retenu'] != '0,00':
         m += (f" Trop retenu : {r['trop_retenu']} DH, non remboursés sur le bulletin. Le salarié peut demander la restitution avec sa déclaration annuelle de revenu (CGI, articles 82, 86 et 241 bis).")
     if r['reste_a_retenir'] != '0,00':
@@ -157,7 +160,7 @@ def lister(db, user, periode):
         avant, etat, message = preparer(db, sid, e, debut, lignes)
         resultat = courant and courant[1]['contenu'].get('regularisation_ir')
         if resultat:
-            a_jour = etat == 'PRET' and all(resultat[k] == v for k, v in moteur.calculer([*avant, {**courant[0], 'ir': '0'}]).items())
+            a_jour = etat == 'PRET' and all(resultat[k] == v for k, v in moteur.calculer([*avant, {**courant[0], 'ir': '0'}], resultat.get('prime_etalee')).items())
             etat, message = ('FAIT', message_resultat(resultat)) if a_jour else ('A_REFAIRE', "L'année a changé depuis ce bulletin : annulez-le, puis relancez le calcul.")
         elif courant:
             message = "Bulletin établi sans régularisation. " + (message or 'Annulez-le, puis relancez le calcul pour régulariser.')

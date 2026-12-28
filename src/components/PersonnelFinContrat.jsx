@@ -17,6 +17,7 @@ function Montants({r}){
       {r.lignes.map(x=><tr key={x.code}><td>{x.libelle}</td><td>{mad(x.montant)}</td><td>{mad(x.hors_ir)}</td><td>{mad(x.hors_cnss)}</td></tr>)}
       <tr><td><strong>Total à payer en plus du salaire</strong></td><td><strong data-testid="total-fin-contrat">{mad(r.total)}</strong></td><td>{mad(r.hors_ir)}</td><td>{mad(r.hors_cnss)}</td></tr></tbody></table></div>
     {r.tranches.length>0&&<p className={s.discret}>Licenciement, minimum légal : {r.tranches.map(t=>`${pluriel(t.annees,'an')} × ${t.heures_par_an} h`).join(' + ')} = {r.heures} h, soit {mad(r.licenciement_legal)}.</p>}
+    {r.prime_etalee&&<p className={s.discret}>Impôt de la prime étalé sur quatre ans, montant fourni : {mad(r.prime_etalee.impot)}.</p>}
     {r.notes.map(n=><p className={s.discret} key={n}>{n}</p>)}</>
 }
 
@@ -48,15 +49,20 @@ export default function PersonnelFinContrat({dossier:d,droits,onChange}){
 
 function Saisie({data,eid,onFermer,onFini}){
   const p=data.proposition,x=data.faits,f=data.fin,a=f?.saisie
-  const [v,setV]=useState(()=>a?{...a,preavis_reference:a.preavis_reference||'',reference_accord:a.reference_accord||'',licenciement_convenu:a.licenciement_convenu??'',dommages:Number(a.dommages)?a.dommages:''}
-    :{motif:'',categorie:p.categorie||'',jours_conge:p.jours_conge??'',salaire_mensuel:p.salaire_mensuel,salaire_moyen:p.salaire_moyen,preavis_mois:0,preavis_jours:0,preavis_reference:'',delegue:false,licenciement_convenu:'',dommages:'',accord:'AUCUN',reference_accord:''})
+  const [v,setV]=useState(()=>a?{...a,preavis_reference:a.preavis_reference||'',reference_accord:a.reference_accord||'',licenciement_convenu:a.licenciement_convenu??'',dommages:Number(a.dommages)?a.dommages:'',
+      indemnite_convenue:Number(a.indemnite_convenue)?a.indemnite_convenue:'',indemnite_reference:a.indemnite_reference||'',plafond_cnss:a.plafond_cnss??p.plafond_cnss??'',ir_etale:a.ir_etale??'',ir_etale_reference:a.ir_etale_reference||''}
+    :{motif:'',categorie:p.categorie||'',jours_conge:p.jours_conge??'',salaire_mensuel:p.salaire_mensuel,salaire_moyen:p.salaire_moyen,preavis_mois:0,preavis_jours:0,preavis_reference:'',delegue:false,licenciement_convenu:'',dommages:'',accord:'AUCUN',reference_accord:'',indemnite_convenue:'',indemnite_reference:'',plafond_cnss:p.plafond_cnss??'',ir_etale:'',ir_etale_reference:''})
+  const [etale,setEtale]=useState(a?.ir_etale!=null)
   const legal=x.preavis_legal?.[v.categorie],[preavis,setPreavis]=useState(()=>!a||!a.preavis_mois&&!a.preavis_jours?'NON':legal&&legal.mois===a.preavis_mois&&legal.jours===a.preavis_jours?'ENTIER':'PARTIE')
   const [calcul,setCalcul]=useState({r:null,erreur:''}),mettre=k=>e=>{const w=e.target.value;setV(q=>({...q,[k]:w}))}
-  const licencie=v.motif==='LICENCIEMENT',avecDommages=licencie||v.motif==='FAUTE_GRAVE'
+  const licencie=v.motif==='LICENCIEMENT',avecDommages=licencie||v.motif==='FAUTE_GRAVE',retraite=v.motif==='RETRAITE',convenue=retraite||v.motif==='DEPART_VOLONTAIRE'
+  const avecPrime=convenue&&Number(v.indemnite_convenue)>0,avecEtale=retraite&&avecPrime&&etale
   const duPreavis=preavis==='ENTIER'&&legal?legal:preavis==='PARTIE'?{mois:Number(v.preavis_mois)||0,jours:Number(v.preavis_jours)||0}:{mois:0,jours:0}
   const corps={motif:v.motif,categorie:v.categorie,jours_conge:v.jours_conge,salaire_mensuel:v.salaire_mensuel,salaire_moyen:v.salaire_moyen,preavis_mois:duPreavis.mois,preavis_jours:duPreavis.jours,
     preavis_reference:v.preavis_reference||null,delegue:licencie&&v.delegue,licenciement_convenu:licencie&&v.licenciement_convenu!==''?v.licenciement_convenu:null,
-    dommages:avecDommages&&v.dommages!==''?v.dommages:'0',accord:avecDommages?v.accord:'AUCUN',reference_accord:avecDommages&&v.accord!=='AUCUN'?v.reference_accord||null:null}
+    dommages:avecDommages&&v.dommages!==''?v.dommages:'0',accord:avecDommages?v.accord:'AUCUN',reference_accord:avecDommages&&v.accord!=='AUCUN'?v.reference_accord||null:null,
+    indemnite_convenue:avecPrime?v.indemnite_convenue:'0',indemnite_reference:avecPrime?v.indemnite_reference||null:null,plafond_cnss:avecPrime&&v.plafond_cnss!==''?v.plafond_cnss:null,
+    ir_etale:avecEtale&&v.ir_etale!==''?v.ir_etale:null,ir_etale_reference:avecEtale?v.ir_etale_reference||null:null}
   const cle=JSON.stringify(corps),complet=v.motif&&v.categorie&&v.jours_conge!==''&&v.salaire_mensuel!==''&&v.salaire_moyen!==''
   useEffect(()=>{if(!complet){setCalcul({r:null,erreur:''});return}
     let vivant=true;const t=setTimeout(()=>api.calculerFinContrat(eid,JSON.parse(cle)).then(r=>{if(vivant)setCalcul({r,erreur:''})}).catch(e=>{if(vivant)setCalcul({r:null,erreur:e.message})}),350)
@@ -78,6 +84,15 @@ function Saisie({data,eid,onFermer,onFini}){
         <Champ label="Indemnité convenue, si plus élevée (MAD)"><input type="number" step="0.01" min="0" value={v.licenciement_convenu} onChange={mettre('licenciement_convenu')}/></Champ></div>
       <p className={s.discret}>{x.bulletins_retenus?`Moyenne calculée sur ${pluriel(x.bulletins_retenus,'bulletin')} de paie.`:'Aucun bulletin des 12 derniers mois dans HisabPro : c’est le salaire actuel qui est proposé. Vérifiez-le.'}</p>
       <label className={s.coche}><input type="checkbox" checked={v.delegue} onChange={e=>setV(q=>({...q,delegue:e.target.checked}))}/>Délégué des salariés ou représentant syndical (indemnité doublée)</label></>}
+    {convenue&&<><h3>{retraite?'Prime de départ à la retraite':'Départ volontaire négocié'}</h3><div className={s.grille}>
+        <Champ label={retraite?'Prime prévue (MAD)':'Indemnité convenue (MAD)'}><input required={!retraite} type="number" step="0.01" min="0" value={v.indemnite_convenue} onChange={mettre('indemnite_convenue')}/></Champ>
+        {avecPrime&&<><Champ label="Accord, contrat ou convention (référence)"><input required maxLength={300} value={v.indemnite_reference} onChange={mettre('indemnite_reference')}/></Champ>
+          <Champ label="Montant non soumis à la CNSS, au plus (MAD)"><input required type="number" step="0.01" min="0" value={v.plafond_cnss} onChange={mettre('plafond_cnss')}/></Champ></>}</div>
+      {avecPrime&&<p className={s.discret}>{p.plafond_cnss?`${mad(p.plafond_cnss)} = 2 080 fois le SMIG horaire de l’année.`:'Calculez 2 080 fois le SMIG horaire de l’année.'} Dans l’agriculture : 260 fois le SMAG journalier. À vérifier avec votre comptable ou la CNSS.</p>}
+      {retraite&&avecPrime&&<><label className={s.coche}><input type="checkbox" checked={etale} onChange={e=>setEtale(e.target.checked)}/>Mon comptable a calculé l’impôt de la prime étalé sur quatre ans</label>
+        {etale&&<><div className={s.grille}><Champ label="Impôt de la prime (MAD)"><input required type="number" step="0.01" min="0" value={v.ir_etale} onChange={mettre('ir_etale')}/></Champ>
+          <Champ label="Calcul fourni par"><input required maxLength={300} value={v.ir_etale_reference} onChange={mettre('ir_etale_reference')}/></Champ></div>
+          <p className={s.discret}>Cet impôt s’ajoute à celui des salaires de l’année. Les cotisations retenues sur la prime sont déjà déduites des salaires : elles ne doivent pas être déduites une seconde fois.</p></>}</>}</>}
     {avecDommages&&<div className={s.grille}>
       <Champ label="Accord ou décision"><select value={v.accord} onChange={mettre('accord')}>{Object.entries(data.accords).map(([k,t])=><option key={k} value={k}>{t}</option>)}</select></Champ>
       {v.accord!=='AUCUN'&&<><Champ label="Référence de l’accord ou de la décision"><input required maxLength={300} value={v.reference_accord} onChange={mettre('reference_accord')}/></Champ>

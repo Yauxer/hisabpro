@@ -205,6 +205,9 @@ def calculer_mois(db, user, data):
                             retenues.append(bulletins.Retenue(avance_id=r.avance_id, montant=montant))
                     if sum(r.montant for r in retenues) < sum(r.montant for r in prevues):
                         rapport[eid]['avertissement'] += " La retenue d'avance a été réduite : le net ne suffisait pas après l'impôt."
+            if regul is None and fin_contrat.prime_etalee(db, sid, eid, fiche[eid]['date_sortie_approuvee']):
+                ecarter(eid, "L'impôt étalé de la prime de retraite demande la régularisation de l'impôt de l'année. " + (rapport[eid]['avertissement'] or '' if data.regulariser_ir else 'Cochez-la, puis relancez le calcul.'))
+                continue
             b = bulletins.creer(db, user, bulletins.Creation(controle_id=ctrl['id'], ir_retenu=ir, retenues_avances=retenues,
                                                              reference_ecart_ir=f'Régularisation annuelle {debut.year}' if ir != D(apercu['ir_propose']) else None,
                                                              cle_idempotence=uuid4(), motif=motif), regularisation=regul)

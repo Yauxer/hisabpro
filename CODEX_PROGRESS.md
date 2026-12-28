@@ -39725,3 +39725,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Selon accord : départs volontaires et retraite, ou états de détail de la liasse
 
 <!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "Régularisation annuelle de l'IR en décembre ou au mois de sortie, migration 140", "tests": "Unitaires 599 ; isolés 61 ; navigateur 16 ; relance après dernière correction 29 OK ; build Vite OK", "limites": "Barème 2026 ; trop retenu non remboursé ; compensation par l'employeur à confirmer par le comptable ; suites de restauration non relancées ; rien appliqué sur la base réelle", "zip": "HisabPro_992_Regularisation_IR.zip", "prochaine": "Selon accord : départs volontaires et retraite, ou états de détail de la liasse", "statut": "termine", "date_utc": "2026-12-28T02:42:58+00:00"} -->
+
+## Journal actif — RH-993 — en_cours — 2026-12-28T11:34:48+00:00
+
+- Objectif : Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu
+- Fichiers : hisabpro-backend/services/paie_fin_contrat_moteur.py, hisabpro-backend/services/personnel_fin_contrat_service.py, src/components/PersonnelFinContrat.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire CGI art. 57, 60, 73, Code du travail 526-529, note 717, règles CNSS
+
+<!-- CODEX_STEP {"id": "RH-993", "objectif": "Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu", "fichiers": ["hisabpro-backend/services/paie_fin_contrat_moteur.py", "hisabpro-backend/services/personnel_fin_contrat_service.py", "src/components/PersonnelFinContrat.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire CGI art. 57, 60, 73, Code du travail 526-529, note 717, règles CNSS", "statut": "en_cours", "date_utc": "2026-12-28T11:34:48+00:00"} -->
+
+## Journal actif — RH-993 — en_cours — 2026-12-28T11:36:48+00:00
+
+- Objectif : Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu
+- Fichiers : hisabpro-backend/services/paie_fin_contrat_moteur.py, hisabpro-backend/services/personnel_fin_contrat_service.py, src/components/PersonnelFinContrat.jsx
+- Accompli / point exact : Lu : CGI 57-7°, note DGI 733 (2023) p. 60-61 : exonération 1 000 000 DH au total, excédent imposable dans les conditions de droit commun ; note 717 p. 362 : indemnité de retraite imposable, étalée sur 4 ans ; Code du travail 60 et 526 : pas d'indemnité légale de retraite sauf contrat ou convention ; CNSS 2080 x SMIG horaire (presse) pour départ volontaire et retraite
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Vérifier circulaire CNSS, puis étendre moteur 991
+
+<!-- CODEX_STEP {"id": "RH-993", "objectif": "Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu", "fichiers": ["hisabpro-backend/services/paie_fin_contrat_moteur.py", "hisabpro-backend/services/personnel_fin_contrat_service.py", "src/components/PersonnelFinContrat.jsx"], "fait": "Lu : CGI 57-7°, note DGI 733 (2023) p. 60-61 : exonération 1 000 000 DH au total, excédent imposable dans les conditions de droit commun ; note 717 p. 362 : indemnité de retraite imposable, étalée sur 4 ans ; Code du travail 60 et 526 : pas d'indemnité légale de retraite sauf contrat ou convention ; CNSS 2080 x SMIG horaire (presse) pour départ volontaire et retraite", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Vérifier circulaire CNSS, puis étendre moteur 991", "statut": "en_cours", "date_utc": "2026-12-28T11:36:48+00:00"} -->
+
+## Journal actif — RH-993 — en_cours — 2026-12-28T11:38:19+00:00
+
+- Objectif : Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu
+- Fichiers : hisabpro-backend/services/paie_fin_contrat_moteur.py, hisabpro-backend/services/personnel_fin_contrat_service.py, src/components/PersonnelFinContrat.jsx
+- Accompli / point exact : Moteur, service, paie du mois et écran étendus, sans migration
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Tests 993, régressions 991 et 992, guides, ZIP
+
+<!-- CODEX_STEP {"id": "RH-993", "objectif": "Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu", "fichiers": ["hisabpro-backend/services/paie_fin_contrat_moteur.py", "hisabpro-backend/services/personnel_fin_contrat_service.py", "src/components/PersonnelFinContrat.jsx"], "fait": "Moteur, service, paie du mois et écran étendus, sans migration", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Tests 993, régressions 991 et 992, guides, ZIP", "statut": "en_cours", "date_utc": "2026-12-28T11:38:19+00:00"} -->
+
+## Journal actif — RH-993 — termine — 2026-12-28T11:45:34+00:00
+
+- Objectif : Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu
+- Fichiers : hisabpro-backend/services/paie_fin_contrat_moteur.py, hisabpro-backend/services/personnel_fin_contrat_service.py, src/components/PersonnelFinContrat.jsx
+- Accompli / point exact : Départ volontaire négocié et prime de retraite, sans migration
+- Tests et preuves : Unitaires 612 OK ; isolés 30 OK et 1 attente 991 mise à jour puis fichier relancé OK ; navigateur 993 2 OK et 7 régressions OK ; build Vite OK
+- PostgreSQL réel / navigateur / limites : Impôt étalé de la prime de retraite fourni par le comptable ; arrêté CNSS 1314-25 et SMIG 2026 connus par la presse ; suites de restauration non relancées
+- ZIP : HisabPro_993_Depart_Volontaire_Retraite.zip
+- Prochaine action : Selon accord : états de détail de la liasse
+
+<!-- CODEX_STEP {"id": "RH-993", "objectif": "Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu", "fichiers": ["hisabpro-backend/services/paie_fin_contrat_moteur.py", "hisabpro-backend/services/personnel_fin_contrat_service.py", "src/components/PersonnelFinContrat.jsx"], "fait": "Départ volontaire négocié et prime de retraite, sans migration", "tests": "Unitaires 612 OK ; isolés 30 OK et 1 attente 991 mise à jour puis fichier relancé OK ; navigateur 993 2 OK et 7 régressions OK ; build Vite OK", "limites": "Impôt étalé de la prime de retraite fourni par le comptable ; arrêté CNSS 1314-25 et SMIG 2026 connus par la presse ; suites de restauration non relancées", "zip": "HisabPro_993_Depart_Volontaire_Retraite.zip", "prochaine": "Selon accord : états de détail de la liasse", "statut": "termine", "date_utc": "2026-12-28T11:45:34+00:00"} -->

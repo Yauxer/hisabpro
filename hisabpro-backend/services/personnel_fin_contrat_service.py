@@ -30,8 +30,13 @@ class Saisie(Base):
     dommages: D = Montant(default=D(0))
     accord: Literal[tuple(moteur.ACCORDS)] = 'AUCUN'
     reference_accord: str | None = Field(default=None, max_length=300)
+    indemnite_convenue: D = Montant(default=D(0))
+    indemnite_reference: str | None = Field(default=None, max_length=300)
+    plafond_cnss: D | None = Montant(default=None)
+    ir_etale: D | None = Montant(default=None)
+    ir_etale_reference: str | None = Field(default=None, max_length=300)
 
-    @field_validator('preavis_reference', 'reference_accord')
+    @field_validator('preavis_reference', 'reference_accord', 'indemnite_reference', 'ir_etale_reference')
     @classmethod
     def vide(cls, v):
         return (v or '').strip() or None
@@ -94,16 +99,18 @@ def situation(db, ctx, d):
     duree = duree_contrat(p['contrat']['type_contrat'])
     cdi = duree == 'à durée indéterminée'
     categorie = str(p['fiche'].get('categorie') or '').strip().lower()
-    return {'cdi': cdi, 'entree': entree, 'sortie': sortie, 'heures_annuelles': D(reglage['heures_annuelles']),
+    plafond = moteur.plafond_cnss(sortie.year)
+    return {'cdi': cdi, 'entree': entree, 'sortie': sortie, 'naissance': naissance, 'heures_annuelles': D(reglage['heures_annuelles']),
             'faits': {'date_embauche': entree, 'date_sortie': sortie, 'contrat': duree, 'cdi': cdi, 'anciennete': {'annees': annees, 'mois': mois - 12 * annees}, 'annees_comptees': annees + reste,
                       'periodicite': mode, 'prime_anciennete': prime['taux'], 'bulletins_retenus': len(bulletins), 'solde_conges': solde and solde['solde'], 'motif_dossier': w.motif_sortie(db, d),
                       'preavis_legal': {c: dict(zip(('mois', 'jours'), moteur.preavis_legal(c, entree, sortie))) for c in moteur.CATEGORIES} if cdi else None},
             'proposition': {'categorie': 'CADRE' if categorie.startswith('cadre') else 'EMPLOYE' if categorie.startswith(('employ', 'ouvrier')) else None,
-                            'jours_conge': None if jours is None else nombre(jours), 'salaire_mensuel': moteur.texte(mensuel), 'salaire_moyen': moteur.texte(moyen)}}
+                            'jours_conge': None if jours is None else nombre(jours), 'salaire_mensuel': moteur.texte(mensuel), 'salaire_moyen': moteur.texte(moyen),
+                            'plafond_cnss': None if plafond is None else moteur.texte(plafond)}}
 
 
 def calcul(s, saisie):
-    return moteur.calculer(saisie.model_dump(), s['entree'], s['sortie'], s['cdi'], s['heures_annuelles'])
+    return moteur.calculer(saisie.model_dump(), s['entree'], s['sortie'], s['cdi'], s['heures_annuelles'], s['naissance'])
 
 
 def fiche_sortie(r):
@@ -204,6 +211,12 @@ def du_mois(db, sid, d, debut, fin):
     if f['date_sortie'] != sortie:
         return [], 'La date de sortie a changé depuis l’approbation des indemnités de fin de contrat.'
     return f['resultat']['lignes'], None
+
+
+def prime_etalee(db, sid, eid, sortie):
+    """Prime de retraite approuvée dont l'impôt étalé est fourni : {'prime', 'impot'} ou None."""
+    f = active(db, sid, eid) if sortie and installee(db) else None
+    return f['resultat'].get('prime_etalee') if f and f['statut'] == 'APPROUVE' and f['date_sortie'] == sortie else None
 
 
 AVERTISSEMENT_IR = 'Impôt du mois calculé avec les indemnités, comme un revenu mensuel habituel : il peut être plus élevé que l’impôt de l’année. À régulariser avec votre comptable.'
