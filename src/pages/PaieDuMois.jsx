@@ -4,6 +4,7 @@ import { usePersonnelAcces } from '../data/PersonnelAccesContext.jsx'
 import { useModules } from '../data/ModulesContext.jsx'
 import { personnelAPI, paieCatalogueAPI, paieSocialAPI, paieVariablesAPI, paieCampagnesAPI, paieSocialCalculAPI,
   paieBasesFiscalesAPI, paieIRMensuelAPI, paieBulletinsAPI } from '../services/api.js'
+import PaieRegularisationIR from '../components/PaieRegularisationIR.jsx'
 import PaieAccesRequis, { accesPaieManquant } from '../components/PaieAccesRequis.jsx'
 import { Erreur } from '../components/PaieVariables.jsx'
 import { pluriel, mad, moisLibelle } from '../utils/formatPaie.js'
@@ -90,6 +91,7 @@ export default function PaieDuMois() {
   const ctx = usePersonnelAcces(), { societe, aGRH } = useModules()
   const [mois, setMois] = useState(moisCourant), [etat, setEtat] = useState({ data: null, erreur: '', chargement: true })
   const [calcul, setCalcul] = useState({ occupe: false, resultat: null, erreur: '' }), [revision, setRevision] = useState(0)
+  const [regulariser, setRegulariser] = useState(true), [aRegulariser, setARegulariser] = useState(false)
   const peutCalculer = ctx.acces?.capacites?.includes('personnel.proposer')
   async function calculerMois() {
     if (!window.confirm(`Calculer la paie de ${moisLibelle(mois)} pour tous les salariés actifs ?
@@ -101,12 +103,12 @@ Hypothèses :
 • entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits ;
 • salaire à l’heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés ;
 • heures supplémentaires approuvées et prime d’ancienneté (onglet Pointage) : ajoutées au salaire, soumises à 100 % à la CNSS, à l’AMO et à l’IR. La prime se calcule sur le salaire de base payé et les heures supplémentaires, sans les autres primes ;
-• indemnités de fin de contrat approuvées (fiche du salarié) : ajoutées au bulletin du mois de sortie.
+• indemnités de fin de contrat approuvées (fiche du salarié) : ajoutées au bulletin du mois de sortie.${aRegulariser && regulariser ? '\n• impôt de l’année recalculé sur tous les mois : la différence est ajoutée ou retirée de l’impôt de ce bulletin.' : ''}
 
 Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
     setCalcul({ occupe: true, resultat: null, erreur: '' })
     try {
-      const r = await paieBulletinsAPI.calculerMois({ periode: mois + '-01', hypotheses_confirmees: true })
+      const r = await paieBulletinsAPI.calculerMois({ periode: mois + '-01', hypotheses_confirmees: true, regulariser_ir: aRegulariser && regulariser })
       setCalcul({ occupe: false, resultat: r, erreur: '' }); setRevision(v => v + 1)
       if (r.etablis) notifier.succes(`${pluriel(r.etablis, 'bulletin établi', 'bulletins établis')} pour ${moisLibelle(mois)}.`)
       if (r.bloques) notifier.erreur(`${pluriel(r.bloques, 'salarié', 'salariés')} à compléter : voir le détail.`)
@@ -145,6 +147,7 @@ Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
             <td>{x.net_a_payer ? <strong>{mad(x.net_a_payer)}</strong> : '—'}</td></tr>)}
         </tbody></table></div>
         <div className={s.actions}><Link className={s.lien} to="/personnel-paie/bulletins">Voir les bulletins</Link></div></section>}
+      <PaieRegularisationIR key={`${societe?.id}:${mois}`} mois={mois} revision={revision} peutSaisir={peutCalculer} coche={regulariser} setCoche={setRegulariser} onConcernes={setARegulariser} />
       {etat.chargement && <p role="status">Chargement de la paie du mois…</p>}
       {etat.data && <ol aria-label="Étapes de la paie du mois" style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10 }}>
         {liste.map((x, i) => {

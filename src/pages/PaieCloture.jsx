@@ -178,10 +178,11 @@ export function Bulletin({ b, fermer }) {
       {c.cotisations.map(x => <tr key={x.code}><td>{x.code}</td><td>-{mad(x.salarial)}</td><td>{mad(x.assiette)}</td><td>{mad(x.salarial)}</td><td>{mad(x.patronal)}</td></tr>)}
       <tr><td>Total cotisations</td><td>-{mad(c.cotisations_salariales)}</td><td></td><td>{mad(c.cotisations_salariales)}</td><td>{mad(c.cotisations_patronales)}</td></tr>
       <tr><td>Revenu net imposable</td><td></td><td>{mad(c.rni)}</td><td></td><td></td></tr>
-      <tr><td>IR retenu à la source{c.reference_ecart_ir ? ` (réf. ${c.reference_ecart_ir})` : ''}</td><td>-{mad(c.ir_retenu)}</td><td></td><td></td><td></td></tr>
+      <tr><td>IR retenu à la source{c.regularisation_ir ? ` (année ${c.regularisation_ir.annee} régularisée)` : c.reference_ecart_ir ? ` (réf. ${c.reference_ecart_ir})` : ''}</td><td>-{mad(c.ir_retenu)}</td><td></td><td></td><td></td></tr>
       {c.retenues_avances.map(r => <tr key={r.avance_id}><td>Retenue avance/prêt #{r.avance_id}</td><td>-{mad(r.montant)}</td><td></td><td></td><td></td></tr>)}
       <tr><td><strong>Net à payer</strong></td><td><strong data-testid="net-bulletin">{mad(c.net_a_payer)}</strong></td><td></td><td></td><td></td></tr>
     </tbody></table></div>
+    {c.regularisation_ir && <p>Impôt de l’année {c.regularisation_ir.annee} : {mad(c.regularisation_ir.impot_annuel)} sur un revenu net imposable de {mad(c.regularisation_ir.rni)}. Déjà retenu avant ce mois : {mad(c.regularisation_ir.deja_retenu)}.{Number(c.regularisation_ir.trop_retenu) > 0 && ` Trop retenu : ${mad(c.regularisation_ir.trop_retenu)}.`}</p>}
     <p className={s.discret}>Coût employeur : {mad(c.cout_employeur)} · Bulletin #{b.id} · Empreinte {b.empreinte.slice(0, 16)}…</p>
     <p className={s.discret}>{c.avertissement}</p>
   </section>

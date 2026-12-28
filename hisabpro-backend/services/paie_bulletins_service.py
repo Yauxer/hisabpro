@@ -278,7 +278,8 @@ def sortie(row):
 
 
 @w.transaction
-def creer(db, user, data):
+def creer(db, user, data, regularisation=None):
+    """`regularisation` : calcul annuel du lot 992, fourni par le serveur seulement."""
     autoriser(db, user, 'proposer')
     sid = user['societe_id']
     verrou(db, sid)
@@ -321,6 +322,7 @@ def creer(db, user, data):
         'retenues_avances': retenues, 'total_avances': texte(total_avances),
         'net_a_payer': texte(net), 'cout_employeur': texte(D(a['brut']) + D(a['cotisations_patronales'])),
         'sources': a['sources'],
+        **({'regularisation_ir': regularisation} if regularisation else {}),
     }
     ident = db.scalar(text('''INSERT INTO paie_bulletins(societe_id,employe_id,periode,controle_id,cle_idempotence,contenu,empreinte,net_a_payer,auteur_id,motif)
         VALUES(:s,:e,:p,:c,:k,CAST(:j AS jsonb),:h,:n,:u,:m) RETURNING id'''),

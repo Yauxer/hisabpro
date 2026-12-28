@@ -879,6 +879,8 @@ export const paieBulletinsAPI = {
   payer(data) { return request('POST', '/api/employes/personnel/paie/paiements', data) },
   etats(annee) { return request('GET', `/api/employes/personnel/paie/etats?annee=${encodeURIComponent(annee)}`) },
   calculerMois(data) { return request('POST', '/api/employes/personnel/paie/calculer-mois', data) },
+  regularisations(periode) { return request('GET', `/api/employes/personnel/paie/regularisation-ir?periode=${periode}`) },
+  situationIR(data) { return request('POST', '/api/employes/personnel/paie/regularisation-ir', data) },
   salaries() { return request('GET', '/api/employes/personnel/paie/salaries') },
   avances() { return request('GET', '/api/employes/personnel/paie/avances') },
   creerAvance(data) { return request('POST', '/api/employes/personnel/paie/avances', data) },

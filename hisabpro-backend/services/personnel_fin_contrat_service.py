@@ -206,12 +206,15 @@ def du_mois(db, sid, d, debut, fin):
     return f['resultat']['lignes'], None
 
 
+AVERTISSEMENT_IR = 'Impôt du mois calculé avec les indemnités, comme un revenu mensuel habituel : il peut être plus élevé que l’impôt de l’année. À régulariser avec votre comptable.'
+
+
 def avertissement(db, sid, e, fin):
     """Texte à montrer avec le bulletin du mois de sortie."""
     f = active(db, sid, e['employe_id']) if installee(db) else None
     if not f or f['statut'] != 'APPROUVE':
         return None
-    r = ['Impôt du mois calculé avec les indemnités, comme un revenu mensuel habituel : il peut être plus élevé que l’impôt de l’année. À régulariser avec votre comptable.'] \
+    r = [AVERTISSEMENT_IR] \
         if any(D(x['montant']) > D(x['hors_ir']) for x in f['resultat']['lignes']) else []
     reste = db.scalar(text("SELECT coalesce(sum(a.montant),0)-coalesce(sum((SELECT sum((r->>'montant')::numeric) FROM paie_bulletins b CROSS JOIN LATERAL jsonb_array_elements(b.contenu->'retenues_avances') r "
                            "WHERE b.societe_id=a.societe_id AND b.statut='VALIDE' AND r->>'avance_id'=a.id::text)),0) FROM paie_avances a WHERE a.societe_id=:s AND a.employe_id=:e AND a.statut='ACTIVE'"),

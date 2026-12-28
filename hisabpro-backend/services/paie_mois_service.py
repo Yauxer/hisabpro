@@ -14,7 +14,8 @@ Rien n'est recalculé ici ; seules les déclarations que l'utilisateur saisissai
 - heures supplémentaires approuvées et prime d'ancienneté : ajoutées à la base et soumises comme elle
   (lot 988, voir paie_temps_moteur) ;
 - indemnités de fin de contrat approuvées : payées avec le mois de sortie (lot 991, voir paie_fin_contrat_moteur) ;
-- salaire à l'heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés (lot 990).
+- salaire à l'heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés (lot 990) ;
+- sur demande, impôt de l'année régularisé en décembre ou au mois de sortie (lot 992, voir paie_ir_regularisation_moteur).
 Un salarié incomplet est écarté avec la raison ; les autres continuent.
 """
 from calendar import monthrange
@@ -27,7 +28,7 @@ from sqlalchemy import text
 from services import (paie_campagnes_service as brut_service, paie_social_calcul_service as social_service,
                       paie_bases_fiscales_service as bases_service, paie_ir_mensuel_service as ir_service,
                       paie_bulletins_service as bulletins, personnel_absences_service as absences, personnel_pointage_service as pointage,
-                      personnel_fin_contrat_service as fin_contrat)
+                      personnel_fin_contrat_service as fin_contrat, paie_ir_regularisation_service as regularisation)
 from services.paie_campagnes_schemas import Simulation as SimBrut
 from services.paie_social_calcul_schemas import Simulation as SimSocial, Declaration as DeclSociale
 from services.paie_bases_fiscales_schemas import Simulation as SimBases, Declaration as DeclBases
@@ -44,6 +45,7 @@ class Demande(Base):
     periode: date
     regime: str | None = Field(default=None, pattern=r'^[A-Z][A-Z0-9_]{1,79}$')
     hypotheses_confirmees: bool = Field(strict=True)
+    regulariser_ir: bool = Field(default=False, strict=True)
 
 
 def frais_professionnels(brut_imposable, base_frais, base_non_payee='0'):
@@ -183,8 +185,29 @@ def calculer_mois(db, user, data):
             for av in apercu['avances']:
                 if av['retenue_mensuelle']:
                     retenues.append(bulletins.Retenue(avance_id=av['id'], montant=min(D(av['retenue_mensuelle']), D(av['solde']))))
-            b = bulletins.creer(db, user, bulletins.Creation(controle_id=ctrl['id'], ir_retenu=D(apercu['ir_propose']), retenues_avances=retenues,
-                                                             cle_idempotence=uuid4(), motif=motif))
+            ir, regul = D(apercu['ir_propose']), None
+            if data.regulariser_ir:
+                disponible = D(apercu['brut']) - D(apercu['cotisations_salariales'])
+                regul, message = regularisation.pour_bulletin(db, sid, fiche[eid], ctrl['contenu'], debut, disponible)
+                if message:
+                    texte_actuel = rapport[eid]['avertissement'] or ''
+                    if regul:
+                        texte_actuel = texte_actuel.replace(fin_contrat.AVERTISSEMENT_IR, '').strip()
+                    rapport[eid]['avertissement'] = f'{texte_actuel} {message}'.strip()
+                if regul:
+                    ir = D(regul['ir_retenu'])
+                    # L'impôt passe avant le remboursement des avances : la retenue prévue est réduite si le net ne suffit pas.
+                    reste, prevues, retenues = disponible - ir, retenues, []
+                    for r in prevues:
+                        montant = min(r.montant, reste)
+                        reste -= montant
+                        if montant > 0:
+                            retenues.append(bulletins.Retenue(avance_id=r.avance_id, montant=montant))
+                    if sum(r.montant for r in retenues) < sum(r.montant for r in prevues):
+                        rapport[eid]['avertissement'] += " La retenue d'avance a été réduite : le net ne suffisait pas après l'impôt."
+            b = bulletins.creer(db, user, bulletins.Creation(controle_id=ctrl['id'], ir_retenu=ir, retenues_avances=retenues,
+                                                             reference_ecart_ir=f'Régularisation annuelle {debut.year}' if ir != D(apercu['ir_propose']) else None,
+                                                             cle_idempotence=uuid4(), motif=motif), regularisation=regul)
             rapport[eid].update(statut='etabli', bulletin_id=b['id'], net_a_payer=b['contenu']['net_a_payer'])
     lignes = sorted(rapport.values(), key=lambda r: (r['statut'] != 'bloque', r['nom']))
     return {'periode': debut.isoformat(), 'regime': regime, 'salaries': lignes,

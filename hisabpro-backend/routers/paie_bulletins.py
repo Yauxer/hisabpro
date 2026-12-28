@@ -6,7 +6,7 @@ from database import get_db
 from auth import get_current_user, requiert_personnel_ecriture
 from services import paie_bulletins_service as service
 from services.paie_bulletins_service import Creation, Annulation, Comptabilisation, Paiement, Avance
-from services import paie_mois_service
+from services import paie_mois_service, paie_ir_regularisation_service as regularisation
 
 router = APIRouter(prefix='/paie', tags=['Paie : bulletins, paiements et comptabilisation'])
 
@@ -51,6 +51,17 @@ def payer(data: Paiement, user=Depends(requiert_personnel_ecriture), db: Session
 def calculer_mois(data: paie_mois_service.Demande, user=Depends(requiert_personnel_ecriture), db: Session = Depends(get_db)):
     """Lot 976 : brut, cotisations, bases fiscales, IR et bulletins du mois en une fois."""
     return paie_mois_service.calculer_mois(db, user, data)
+
+
+@router.get('/regularisation-ir')
+def lister_regularisations(periode: date, user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Lot 992 : salariés à régulariser avec la paie de ce mois."""
+    return regularisation.lister(db, user, periode)
+
+
+@router.post('/regularisation-ir', status_code=201)
+def enregistrer_situation(data: regularisation.Situation, user=Depends(requiert_personnel_ecriture), db: Session = Depends(get_db)):
+    return regularisation.enregistrer(db, user, data)
 
 
 @router.get('/etats')

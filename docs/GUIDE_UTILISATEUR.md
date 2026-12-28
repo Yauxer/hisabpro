@@ -495,6 +495,6 @@ Sur la version de test en ligne, le serveur se met en veille quand personne ne l
 - **Paie** :
   - fin de contrat : pas de calcul pour un départ volontaire négocié, une prime de retraite, un contrat à durée déterminée rompu avant son terme ou un préavis dû par le salarié ;
   - pas de taux de frais professionnels spéciaux (journalistes, VRP, navigants…) ;
-  - pas de régularisation IR annuelle ;
+  - régularisation IR annuelle en décembre ou au mois de sortie, barème 2026 seulement ; pas de remboursement du trop retenu ni de cumul avec un autre employeur ;
   - 50 salariés au maximum par calcul.
 - **Certification** : HisabPro n'est ni certifié ni homologué. Les taux et règles proposés (CNSS, IR, TVA) restent à vérifier par l'utilisateur au regard des textes en vigueur.

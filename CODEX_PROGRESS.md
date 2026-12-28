@@ -39653,3 +39653,75 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Retour utilisateur
 
 <!-- CODEX_STEP {"id": "RH-991", "objectif": "Indemnités de fin de contrat : congés non pris, préavis, licenciement", "fichiers": ["à définir après analyse"], "fait": "Indemnités de fin de contrat (congés non pris, préavis, licenciement), reprise en paie, reçu pour solde de tout compte, migration 139, guides", "tests": "Unitaires 584 + crypto 12 ; PostgreSQL isolé 991 (3), 986-990 (29, dont un attendu mis à jour puis relancé), 893-974/877/881 (88) ; navigateur 20 ; build Vite OK. Restaurations non relancées", "limites": "Arrêté CNSS 1314-25 non lu au BO ; décret préavis lu sur copie ; départ volontaire, retraite, CDD rompu, préavis dû par le salarié non calculés", "zip": "HisabPro_991_Indemnites_Fin_Contrat.zip", "prochaine": "Retour utilisateur", "statut": "termine", "date_utc": "2026-12-28T01:36:39+00:00"} -->
+
+## Journal actif — RH-992 — en_cours — 2026-12-28T02:18:59+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire CGI (art. 59, 73, 74, 79, 80, 81, 156, 174) et services paie_ir_annuel existants
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire CGI (art. 59, 73, 74, 79, 80, 81, 156, 174) et services paie_ir_annuel existants", "statut": "en_cours", "date_utc": "2026-12-28T02:18:59+00:00"} -->
+
+## Journal actif — RH-992 — en_cours — 2026-12-28T02:21:48+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : CGI 59, 71, 74, 79, 86, 156, 167, 174, 241 bis lus ; note circulaire 717 (avril 2011, copie) : revenu d'une partie d'année réputé acquis pour l'année entière ; plusieurs employeurs = acompte. Conception : migration 140 paie_ir_situations (reprise de cumuls, employeur unique), régularisation dans calculer_mois en décembre ou mois de sortie, IR jamais négatif
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Écrire 140, moteur, service, routes, écran Paie du mois, tests 992
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "CGI 59, 71, 74, 79, 86, 156, 167, 174, 241 bis lus ; note circulaire 717 (avril 2011, copie) : revenu d'une partie d'année réputé acquis pour l'année entière ; plusieurs employeurs = acompte. Conception : migration 140 paie_ir_situations (reprise de cumuls, employeur unique), régularisation dans calculer_mois en décembre ou mois de sortie, IR jamais négatif", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Écrire 140, moteur, service, routes, écran Paie du mois, tests 992", "statut": "en_cours", "date_utc": "2026-12-28T02:21:48+00:00"} -->
+
+## Journal actif — RH-992 — en_cours — 2026-12-28T02:23:58+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : 140, moteur, service, routes, écran écrits
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Tests 992 unitaires, isolés, navigateur
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "140, moteur, service, routes, écran écrits", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Tests 992 unitaires, isolés, navigateur", "statut": "en_cours", "date_utc": "2026-12-28T02:23:58+00:00"} -->
+
+## Journal actif — RH-992 — en_cours — 2026-12-28T02:26:36+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : Tests 992 écrits
+- Tests et preuves : Unitaires 15 OK, isolés 3 OK, navigateur 1440/390 2 OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Régressions paie en parallèle, guides, ZIP, commit
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "Tests 992 écrits", "tests": "Unitaires 15 OK, isolés 3 OK, navigateur 1440/390 2 OK", "limites": "À préciser.", "zip": null, "prochaine": "Régressions paie en parallèle, guides, ZIP, commit", "statut": "en_cours", "date_utc": "2026-12-28T02:26:36+00:00"} -->
+
+## Journal actif — RH-992 — en_cours — 2026-12-28T02:38:27+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : Impôt régularisé prioritaire sur les avances ; guides à jour, Word 8 pages
+- Tests et preuves : Avant cette correction : unitaires 599, isolés 14 et 47, navigateur 7 et 9 OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Relancer E2E 992, 991, 990, 976, 968 et bulletins 968 ; ZIP ; commit
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "Impôt régularisé prioritaire sur les avances ; guides à jour, Word 8 pages", "tests": "Avant cette correction : unitaires 599, isolés 14 et 47, navigateur 7 et 9 OK", "limites": "À préciser.", "zip": null, "prochaine": "Relancer E2E 992, 991, 990, 976, 968 et bulletins 968 ; ZIP ; commit", "statut": "en_cours", "date_utc": "2026-12-28T02:38:27+00:00"} -->
+
+## Journal actif — RH-992 — termine — 2026-12-28T02:42:58+00:00
+
+- Objectif : Régularisation annuelle de l'IR salarial, reprise dans la paie
+- Fichiers : À identifier
+- Accompli / point exact : Régularisation annuelle de l'IR en décembre ou au mois de sortie, migration 140
+- Tests et preuves : Unitaires 599 ; isolés 61 ; navigateur 16 ; relance après dernière correction 29 OK ; build Vite OK
+- PostgreSQL réel / navigateur / limites : Barème 2026 ; trop retenu non remboursé ; compensation par l'employeur à confirmer par le comptable ; suites de restauration non relancées ; rien appliqué sur la base réelle
+- ZIP : HisabPro_992_Regularisation_IR.zip
+- Prochaine action : Selon accord : départs volontaires et retraite, ou états de détail de la liasse
+
+<!-- CODEX_STEP {"id": "RH-992", "objectif": "Régularisation annuelle de l'IR salarial, reprise dans la paie", "fichiers": [], "fait": "Régularisation annuelle de l'IR en décembre ou au mois de sortie, migration 140", "tests": "Unitaires 599 ; isolés 61 ; navigateur 16 ; relance après dernière correction 29 OK ; build Vite OK", "limites": "Barème 2026 ; trop retenu non remboursé ; compensation par l'employeur à confirmer par le comptable ; suites de restauration non relancées ; rien appliqué sur la base réelle", "zip": "HisabPro_992_Regularisation_IR.zip", "prochaine": "Selon accord : départs volontaires et retraite, ou états de détail de la liasse", "statut": "termine", "date_utc": "2026-12-28T02:42:58+00:00"} -->
