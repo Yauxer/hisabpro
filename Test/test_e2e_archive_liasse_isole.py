@@ -141,7 +141,7 @@ def test_archive_liasse_finalisation_exports_empreinte_et_immutabilite(applicati
                 assert ('Version archive', 1) in synthese
                 assert ('Empreinte SHA-256', empreinte) in synthese
                 assert 'Bilan Actif' in workbook.sheetnames and 'Bilan Passif' in workbook.sheetnames
-                assert any(row[0] == 'XV' and row[2] == -3000 for row in workbook['CPC'].values)
+                assert any(row[0] == 'XIII' and row[2] == -3000 for row in workbook['CPC'].values)
                 etic_references = {row[0] for row in workbook['ETIC'].values}
                 assert {'A1', 'B2bis', 'C5'} <= etic_references
                 assert excel.value.suggested_filename.endswith('_FINAL.xlsx')

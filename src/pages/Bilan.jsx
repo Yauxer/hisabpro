@@ -254,6 +254,13 @@ export default function Bilan() {
                                   <td className={styles.colNum}>{detail.netN1 === null ? '—' : fmt(detail.netN1)}</td>
                                 </tr>
                               ))}
+                              {cote === 'passif' && group.details.map(detail => (
+                                <tr className={styles.bilanDetail} key={`${group.code}-${detail.code}`}>
+                                  <td className={styles.bilanRef}>{detail.code}</td><td>{detail.label}</td>
+                                  <td className={styles.colNum}>{fmt(detail.montant)}</td>
+                                  <td className={styles.colNum}>{detail.montantN1 === null ? '—' : fmt(detail.montantN1)}</td>
+                                </tr>
+                              ))}
                             </Fragment>
                           ))}
                           <tr className={styles.rowTotal}>

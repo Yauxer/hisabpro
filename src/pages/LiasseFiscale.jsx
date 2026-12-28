@@ -74,6 +74,10 @@ function flattenBilan(data, side) {
   return out
 }
 
+// Les archives finalisées avant le lot 995 n'ont ni ventilation du CPC ni détail de l'ESG.
+function cpcVentile(data) { return (data?.etats?.cpc?.lignes || []).some(r => 'propre' in r) }
+function lignesESG(data) { return data?.etats?.esg?.detail?.lignes || data?.etats?.esg?.lignes || [] }
+
 function exporterExcel(data) {
   const wb = XLSX.utils.book_new()
   const add = (name, rows) => {
@@ -94,9 +98,12 @@ function exporterExcel(data) {
   const actif = flattenBilan(data, 'actif').filter(r => r.type !== 'titre')
   add('Bilan Actif', [['Réf.', 'Libellé', 'Brut N', 'Amort./Prov.', 'Net N', 'Net N-1'], ...actif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.brut, r.amort_prov, r.net, r.net_n1])])
   const passif = flattenBilan(data, 'passif').filter(r => r.type !== 'titre')
-  add('Bilan Passif', [['Réf.', 'Libellé', 'N', 'N-1'], ...passif.map(r => [r.code, r.libelle, r.montant, r.n1])])
-  add('CPC', [['Réf.', 'Libellé', 'N', 'N-1'], ...(data.etats?.cpc?.lignes || []).filter(r => r.type !== 'titre').map(r => [r.code, r.libelle, r.montant, r.n1])])
-  add('ESG', [['Réf.', 'Libellé', 'N', 'N-1'], ...(data.etats?.esg?.lignes || []).map(r => [r.code, r.libelle, r.montant, r.n1])])
+  add('Bilan Passif', [['Réf.', 'Libellé', 'N', 'N-1'], ...passif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.montant, r.n1])])
+  const cpc = (data.etats?.cpc?.lignes || []).filter(r => r.type !== 'titre')
+  add('CPC', [...(cpcVentile(data)
+    ? [['Réf.', 'Libellé', "Propres à l'exercice", 'Exercices précédents', 'Total N', 'Total N-1'], ...cpc.map(r => [r.code, r.libelle, r.propre, r.anterieur, r.montant, r.n1])]
+    : [['Réf.', 'Libellé', 'N', 'N-1'], ...cpc.map(r => [r.code, r.libelle, r.montant, r.n1])]), ...(data.etats?.cpc?.notes || []).map(n => ['', n])])
+  add('ESG', [['Réf.', 'Libellé', 'N', 'N-1'], ...lignesESG(data).map(r => [r.code, r.libelle, r.montant, r.n1]), ...(data.etats?.esg?.detail?.notes || []).map(n => ['', n])])
   const tf = data.etats?.tableau_financement || {}
   if (tf.applicable === false) {
     add('Financement', [['Tableau de financement'], ['Non applicable', tf.motif_non_applicable || 'Comparatif N-1 indisponible.']])
@@ -260,7 +267,7 @@ export default function LiasseFiscale() {
             <section className={styles.card}><div className={styles.cardHeader}><h2>Bilan — Passif</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={passif} /></section>
           </div>}
 
-          {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>Compte de Produits et Charges</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
+          {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>Compte de Produits et Charges</h2></div>{data.etats?.cpc?.notes?.map(n => <div key={n} className={styles.info}>{n}</div>)}<TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},...(cpcVentile(data) ? [{key:'propre',label:'Propres à l’exercice',num:true},{key:'anterieur',label:'Exercices précédents',num:true}] : []),{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
 
           {tab === 'FISCAL' && <div className={styles.grid2}>
             <section className={styles.card}><div className={styles.cardHeader}><h2>Passage résultat comptable → fiscal</h2></div><TableMontants headers={[{key:'rubrique',label:'Rubrique'},{key:'montant',label:'Montant',num:true}]} rows={data.fiscal?.passage_resultat_fiscal || []} /></section>
@@ -274,7 +281,7 @@ export default function LiasseFiscale() {
             <section className={`${styles.card} ${styles.full}`}><div className={styles.cardHeader}><h2>Détail du CPC par compte</h2></div><TableMontants headers={[{key:'compte',label:'Compte'},{key:'intitule',label:'Intitulé'},{key:'nature',label:'Nature'},{key:'montant',label:'Montant',num:true}]} rows={data.etats?.detail_cpc || []} /></section>
           </div>}
 
-          {tab === 'ESG' && <section className={styles.card}><div className={styles.cardHeader}><h2>État des Soldes de Gestion</h2></div><TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.esg?.lignes || []} /></section>}
+          {tab === 'ESG' && <section className={styles.card}><div className={styles.cardHeader}><h2>État des Soldes de Gestion</h2></div>{data.etats?.esg?.detail?.notes?.map(n => <div key={n} className={styles.info}>{n}</div>)}<TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={lignesESG(data)} /></section>}
 
           {tab === 'TF' && (data.etats?.tableau_financement?.applicable === false ? (
             <section className={styles.card}>

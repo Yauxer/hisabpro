@@ -49,7 +49,7 @@ def verifier_etats(api,page,app,sid,preuve,tmp_path):
  excel=telecharger(page,'Excel',tmp_path,'liasse803.xlsx');wb=load_workbook(excel,data_only=True);assert {'Bilan Actif','Bilan Passif','CPC','ESG','Financement'} <= set(wb.sheetnames)
  er={r[0]:r for r in wb['ESG'].values if r[0] in attendus}
  for code,val in attendus.items():assert D(str(er[code][2]))==D(val)
- assert any(r[0]=='XV' and D(str(r[2]))==D('106409.75') for r in wb['CPC'].values)
+ assert any(r[0]=='XIII' and D(str(r[2]))==D('106409.75') for r in wb['CPC'].values)
  pdf=telecharger(page,'PDF',tmp_path,'liasse803.pdf');texte='\n'.join(p.extract_text() or '' for p in PdfReader(pdf).pages);assert set(map(D,['337010','106409.75','112709.75','24000','4800']))<=valeurs_pdf(texte);enregistrer(preuve,excel,'Liasse Excel');enregistrer(preuve,pdf,'Liasse PDF');preuve['cas'].append({'id':'HP-ETA-001','statut':'Réussi'})
  assert e['tableau_financement']['applicable'] is False and 2024 not in {x['annee'] for x in ok(api.get('/api/exercices'))};page.get_by_role('button',name='Financement',exact=True).click();expect(page.get_by_text(e['tableau_financement']['motif_non_applicable'],exact=False)).to_be_visible();assert any(r[0]=='Non applicable' for r in wb['Financement'].values);preuve['cas'].append({'id':'HP-ETA-002','statut':'Réussi'})
  livre=ok(api.get('/api/inventaire/livre',params={'exercice':2025}));snap=livre['snapshot'];preuve['livre803']=snap

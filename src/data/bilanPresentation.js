@@ -10,6 +10,18 @@ const debit = (soldes, prefixes) => Object.entries(soldes || {}).reduce((total, 
 
 const arrondi = montant => Math.round(montant * 100) / 100
 
+// Passif : solde créditeur de chaque sous-poste, et reste visible si un compte n'y entre pas.
+function detailsPassif(group, parent, precedent, soldes, soldesN1) {
+  const details = group.details.map(d => ({ ...d, montant: arrondi(-debit(soldes, d.prefixes)) + 0,
+    montantN1: precedent ? arrondi(-debit(soldesN1, d.prefixes)) + 0 : null }))
+  const reste = arrondi(parent.montant - details.reduce((s, d) => s + d.montant, 0))
+  const resteN1 = precedent ? arrondi(precedent.montant - details.reduce((s, d) => s + d.montantN1, 0)) : null
+  if (details.length && (Math.abs(reste) >= 0.005 || Math.abs(resteN1 || 0) >= 0.005)) {
+    details.push({ code: '…', label: 'Autres comptes de la rubrique', montant: reste, montantN1: resteN1 })
+  }
+  return details
+}
+
 export function presenterBilan(bilan, soldes, bilanN1, soldesN1, n1Disponible) {
   return rubriques.map(section => {
     const racine = bilan
@@ -33,6 +45,10 @@ export function presenterBilan(bilan, soldes, bilanN1, soldesN1, n1Disponible) {
     const groups = section.groups.map((group, index) => {
       const parent = lignes[index]
       const precedent = n1Disponible ? lignesN1[index] : null
+      if (section.side === 'passif') {
+        return { ...group, montant: parent.montant, n1: precedent ? precedent.montant : null,
+          details: detailsPassif(group, parent, precedent, soldes, soldesN1) }
+      }
       const details = group.details.map(detail => ({
         ...detail,
         brut: arrondi(debit(soldes, detail.prefixes)),
@@ -43,8 +59,8 @@ export function presenterBilan(bilan, soldes, bilanN1, soldesN1, n1Disponible) {
       if (details.length && (Math.abs(reste) >= 0.005 || (resteN1 !== null && Math.abs(resteN1) >= 0.005))) {
         details.push({ code: '…', label: 'Autres comptes de la rubrique', brut: reste, brutN1: resteN1 })
       }
-      return { ...group, montant: parent.montant, brut: parent.brut, amort: parent.amort, net: parent.net,
-        n1: precedent ? (section.side === 'actif' ? precedent.net : precedent.montant) : null,
+      return { ...group, brut: parent.brut, amort: parent.amort, net: parent.net,
+        n1: precedent ? precedent.net : null,
         details: details.map(detail => ({ ...detail,
           // En présence de dépréciations, le net du sous-poste n'est pas ventilé
           // sans une attribution explicite des comptes correcteurs.

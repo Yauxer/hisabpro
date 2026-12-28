@@ -39773,3 +39773,63 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Selon accord : états de détail de la liasse
 
 <!-- CODEX_STEP {"id": "RH-993", "objectif": "Départ volontaire négocié et prime de départ à la retraite : calcul, régime fiscal et social, bulletin et reçu", "fichiers": ["hisabpro-backend/services/paie_fin_contrat_moteur.py", "hisabpro-backend/services/personnel_fin_contrat_service.py", "src/components/PersonnelFinContrat.jsx"], "fait": "Départ volontaire négocié et prime de retraite, sans migration", "tests": "Unitaires 612 OK ; isolés 30 OK et 1 attente 991 mise à jour puis fichier relancé OK ; navigateur 993 2 OK et 7 régressions OK ; build Vite OK", "limites": "Impôt étalé de la prime de retraite fourni par le comptable ; arrêté CNSS 1314-25 et SMIG 2026 connus par la presse ; suites de restauration non relancées", "zip": "HisabPro_993_Depart_Volontaire_Retraite.zip", "prochaine": "Selon accord : états de détail de la liasse", "statut": "termine", "date_utc": "2026-12-28T11:45:34+00:00"} -->
+
+## Journal actif — LF-994 — en_cours — 2026-12-28T11:46:30+00:00
+
+- Objectif : Comparer les tableaux de la liasse HisabPro au modèle fourni (analyse seule, aucune donnée du modèle copiée)
+- Fichiers : docs
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lister les feuilles du modèle et les tableaux produits
+
+<!-- CODEX_STEP {"id": "LF-994", "objectif": "Comparer les tableaux de la liasse HisabPro au modèle fourni (analyse seule, aucune donnée du modèle copiée)", "fichiers": ["docs"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lister les feuilles du modèle et les tableaux produits", "statut": "en_cours", "date_utc": "2026-12-28T11:46:30+00:00"} -->
+
+## Journal actif — LF-994 — en_cours — 2026-12-28T11:47:17+00:00
+
+- Objectif : Comparer les tableaux de la liasse HisabPro au modèle fourni (analyse seule, aucune donnée du modèle copiée)
+- Fichiers : docs
+- Accompli / point exact : Comparaison déjà faite (docs/analyse_modele_liasse_984.md), relue : code de la liasse inchangé depuis le lot 985, constats toujours valables ; lecture seule, donc aucun ZIP
+- Tests et preuves : Aucun : lecture seule
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Selon accord utilisateur : CPC en deux colonnes, passif détaillé, ESG et CAF détaillés
+
+<!-- CODEX_STEP {"id": "LF-994", "objectif": "Comparer les tableaux de la liasse HisabPro au modèle fourni (analyse seule, aucune donnée du modèle copiée)", "fichiers": ["docs"], "fait": "Comparaison déjà faite (docs/analyse_modele_liasse_984.md), relue : code de la liasse inchangé depuis le lot 985, constats toujours valables ; lecture seule, donc aucun ZIP", "tests": "Aucun : lecture seule", "limites": "À préciser.", "zip": null, "prochaine": "Selon accord utilisateur : CPC en deux colonnes, passif détaillé, ESG et CAF détaillés", "statut": "en_cours", "date_utc": "2026-12-28T11:47:17+00:00"} -->
+
+## Journal actif — LF-995 — en_cours — 2026-12-28T11:50:42+00:00
+
+- Objectif : Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés
+- Fichiers : hisabpro-backend/services/liasse_service.py, hisabpro-backend/services/liasse_pdf.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire consommateurs, plan comptable, puis coder
+
+<!-- CODEX_STEP {"id": "LF-995", "objectif": "Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés", "fichiers": ["hisabpro-backend/services/liasse_service.py", "hisabpro-backend/services/liasse_pdf.py", "src/pages/LiasseFiscale.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire consommateurs, plan comptable, puis coder", "statut": "en_cours", "date_utc": "2026-12-28T11:50:42+00:00"} -->
+
+## Journal actif — LF-995 — en_cours — 2026-12-28T11:58:04+00:00
+
+- Objectif : Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés
+- Fichiers : hisabpro-backend/services/liasse_service.py, hisabpro-backend/services/liasse_pdf.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Code CPC 2 colonnes, passif, ESG, CAF, autofinancement ecrit ; build OK ; docs a jour
+- Tests et preuves : 995 unitaire 9 ; voisins 64 OK + 1 echec ancien XLSX.writeFile ; isoles en cours
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire suites isolees, lancer test_e2e_liasse995_isole, relancer balance_* separement, ZIP, commit, push
+
+<!-- CODEX_STEP {"id": "LF-995", "objectif": "Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés", "fichiers": ["hisabpro-backend/services/liasse_service.py", "hisabpro-backend/services/liasse_pdf.py", "src/pages/LiasseFiscale.jsx"], "fait": "Code CPC 2 colonnes, passif, ESG, CAF, autofinancement ecrit ; build OK ; docs a jour", "tests": "995 unitaire 9 ; voisins 64 OK + 1 echec ancien XLSX.writeFile ; isoles en cours", "limites": "À préciser.", "zip": null, "prochaine": "Lire suites isolees, lancer test_e2e_liasse995_isole, relancer balance_* separement, ZIP, commit, push", "statut": "en_cours", "date_utc": "2026-12-28T11:58:04+00:00"} -->
+
+## Journal actif — LF-995 — termine — 2026-12-28T12:29:00+00:00
+
+- Objectif : Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés
+- Fichiers : hisabpro-backend/services/liasse_service.py, hisabpro-backend/services/liasse_pdf.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : CPC 2 colonnes, passif, ESG, CAF, autofinancement (ecran, PDF, Excel) ; 61981/71981 dans la CAF ; XIII/XIV/XV
+- Tests et preuves : unitaires et voisins OK (reste echec ancien XLSX.writeFile) ; isoles 372 OK + 1 echec test_689_zip_reel_retarde (delai networkidle), identique sur d2ab3d0 ; navigateur 995 : 2 OK ; build OK
+- PostgreSQL réel / navigateur / limites : Archives finalisees inchangees ; capital appele/verse non distingue ; restauration non relancee ; recette navigateur utilisateur a faire
+- ZIP : HisabPro_995_Liasse_Detaillee.zip
+- Prochaine action : Postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne, apres accord
+
+<!-- CODEX_STEP {"id": "LF-995", "objectif": "Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés", "fichiers": ["hisabpro-backend/services/liasse_service.py", "hisabpro-backend/services/liasse_pdf.py", "src/pages/LiasseFiscale.jsx"], "fait": "CPC 2 colonnes, passif, ESG, CAF, autofinancement (ecran, PDF, Excel) ; 61981/71981 dans la CAF ; XIII/XIV/XV", "tests": "unitaires et voisins OK (reste echec ancien XLSX.writeFile) ; isoles 372 OK + 1 echec test_689_zip_reel_retarde (delai networkidle), identique sur d2ab3d0 ; navigateur 995 : 2 OK ; build OK", "limites": "Archives finalisees inchangees ; capital appele/verse non distingue ; restauration non relancee ; recette navigateur utilisateur a faire", "zip": "HisabPro_995_Liasse_Detaillee.zip", "prochaine": "Postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne, apres accord", "statut": "termine", "date_utc": "2026-12-28T12:29:00+00:00"} -->

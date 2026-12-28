@@ -305,17 +305,76 @@
       {
         "code": "111",
         "label": "Capital social ou personnel",
-        "details": []
+        "details": [
+          {
+            "code": "1111",
+            "label": "Capital social",
+            "prefixes": [
+              "1111"
+            ]
+          },
+          {
+            "code": "1112",
+            "label": "Fonds de dotation",
+            "prefixes": [
+              "1112"
+            ]
+          },
+          {
+            "code": "1117",
+            "label": "Capital personnel",
+            "prefixes": [
+              "1117"
+            ]
+          },
+          {
+            "code": "1119",
+            "label": "Moins : actionnaires, capital souscrit non appelé",
+            "prefixes": [
+              "1119"
+            ]
+          }
+        ]
       },
       {
         "code": "112/113",
         "label": "Primes d'émission, de fusion, d'apport",
-        "details": []
+        "details": [
+          {
+            "code": "112",
+            "label": "Primes d’émission, de fusion et d’apport",
+            "prefixes": [
+              "112"
+            ]
+          },
+          {
+            "code": "113",
+            "label": "Écarts de réévaluation",
+            "prefixes": [
+              "113"
+            ]
+          }
+        ]
       },
       {
         "code": "114/115",
         "label": "Réserves (légale et autres)",
-        "details": []
+        "details": [
+          {
+            "code": "114",
+            "label": "Réserve légale",
+            "prefixes": [
+              "114"
+            ]
+          },
+          {
+            "code": "115",
+            "label": "Autres réserves",
+            "prefixes": [
+              "115"
+            ]
+          }
+        ]
       },
       {
         "code": "116",
@@ -348,22 +407,82 @@
       {
         "code": "13",
         "label": "Capitaux propres assimilés (subventions, prov. réglementées)",
-        "details": []
+        "details": [
+          {
+            "code": "131",
+            "label": "Subventions d’investissement",
+            "prefixes": [
+              "131"
+            ]
+          },
+          {
+            "code": "135",
+            "label": "Provisions réglementées",
+            "prefixes": [
+              "135"
+            ]
+          }
+        ]
       },
       {
         "code": "14",
         "label": "Dettes de financement",
-        "details": []
+        "details": [
+          {
+            "code": "141",
+            "label": "Emprunts obligataires",
+            "prefixes": [
+              "141"
+            ]
+          },
+          {
+            "code": "148",
+            "label": "Autres dettes de financement",
+            "prefixes": [
+              "148"
+            ]
+          }
+        ]
       },
       {
         "code": "15",
         "label": "Provisions durables pour risques et charges",
-        "details": []
+        "details": [
+          {
+            "code": "151",
+            "label": "Provisions pour risques",
+            "prefixes": [
+              "151"
+            ]
+          },
+          {
+            "code": "155",
+            "label": "Provisions pour charges",
+            "prefixes": [
+              "155"
+            ]
+          }
+        ]
       },
       {
         "code": "17",
         "label": "Écarts de conversion — passif",
-        "details": []
+        "details": [
+          {
+            "code": "171",
+            "label": "Augmentation des créances immobilisées",
+            "prefixes": [
+              "171"
+            ]
+          },
+          {
+            "code": "172",
+            "label": "Diminution des dettes de financement",
+            "prefixes": [
+              "172"
+            ]
+          }
+        ]
       }
     ]
   },
@@ -434,7 +553,22 @@
       {
         "code": "552/553",
         "label": "Crédits d'escompte et de trésorerie",
-        "details": []
+        "details": [
+          {
+            "code": "552",
+            "label": "Crédits d’escompte",
+            "prefixes": [
+              "552"
+            ]
+          },
+          {
+            "code": "553",
+            "label": "Crédits de trésorerie",
+            "prefixes": [
+              "553"
+            ]
+          }
+        ]
       },
       {
         "code": "554",

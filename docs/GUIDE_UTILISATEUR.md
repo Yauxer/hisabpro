@@ -268,6 +268,8 @@ Une fois les chiffres vérifiés, la **liquidation** est confirmée et figée.
 
 Le dossier fiscal annuel : bilan (actif et passif), CPC, état des soldes de gestion, tableau de financement, état des informations complémentaires (ETIC, tableaux A1 à C5), passage fiscal, IS et CM.
 
+Le **CPC** sépare ce qui est propre à l'exercice de ce qui concerne les exercices précédents, selon les comptes utilisés (6118, 6148, 7118…). Le **passif** montre ses sous-postes (réserve légale, autres réserves, emprunts obligataires…), pour mémoire. L'**ESG** détaille chaque composante, puis la capacité d'autofinancement et l'autofinancement, après déduction des bénéfices distribués.
+
 La section **Contrôles de finalisation** liste ce qui empêche de finaliser : balance déséquilibrée, brouillons restants, exercice non clôturé, liquidation IS non confirmée, **caisse créditrice**, etc. Chaque contrôle indique quoi faire. Une fois tous les contrôles au vert, la liasse se finalise et s'archive. L'envoi électronique (EDI / SIMPL-IS) n'est pas encore activé : la liasse se dépose sur le portail de la DGI.
 
 ### 4.12 Clôture d'exercice

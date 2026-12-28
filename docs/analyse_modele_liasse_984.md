@@ -90,6 +90,8 @@ Le contrôle bloquant « Bilan équilibré » empêche de finaliser une liasse f
 
 Pour l'étape 3, la colonne « exercices précédents » du CPC peut être calculée avec certitude : le plan contient des comptes dédiés (6118, 6128, 7118, 7128…). En revanche, la distinction entre cession, retrait et virement, et certaines natures de provisions, demandent une information que HisabPro n'a pas toujours. Il faudra afficher « à compléter », jamais deviner.
 
+**Suite donnée (lot 995)** : dans l'étape 3, le CPC en deux colonnes, le passif, l'ESG, la CAF et l'autofinancement sont faits. Restent les postes du CPC, les immobilisations, amortissements et provisions par rubrique, et le passage fiscal ligne à ligne.
+
 Rappels de la feuille de route : `CODEX_PROGRESS.md` demande de valider la recette 09A avant d'ouvrir 09B. Les étapes 1 à 5 relèvent de la finition de l'existant ; les étapes 6 et 7 relèvent de 09B et 09C. L'import de balance (09D) existe déjà dans HisabPro.
 
 ## 7. Limites de cette analyse

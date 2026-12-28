@@ -66,7 +66,7 @@ def test_943_exports_annuels_fideles_et_finalisation_non_forcee(application, lar
         actif = list(w['Bilan Actif'].values)
         immo_row = next(r for r in actif if r[1] == 'Immobilisations corporelles')
         assert list(immo_row[2:5]) == [24000, 4800, 19200]
-        assert any(r[0] == 'XV' and r[2] == 106409.75 for r in w['CPC'].values)
+        assert any(r[0] == 'XIII' and r[2] == 106409.75 for r in w['CPC'].values)
         assert any(r[0] == 'CAF' and r[2] == 112709.75 for r in w['ESG'].values)
         assert any(r[0] == 'Non applicable' for r in w['Financement'].values)
 

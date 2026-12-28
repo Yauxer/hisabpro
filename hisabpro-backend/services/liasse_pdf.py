@@ -50,9 +50,9 @@ def generer_liasse_pdf(data):
     for c in controls.get("items",[]): rows.append(["OK" if c.get("ok") else ("BLOQUANT" if c.get("bloquant") else "ALERTE"),_p(c.get("libelle"),styles["HPSmall"]),_p(c.get("details"),styles["HPSmall"])])
     tb=Table(rows,colWidths=[25*mm,95*mm,135*mm],repeatRows=1); tb.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7.5),("VALIGN",(0,0),(-1,-1),"TOP") ])); story += [tb,PageBreak()]
 
-    def money_table(title, headers, rows, widths=None):
+    def money_table(title, headers, rows, widths=None, montants=3, marge=3):
         story.append(Paragraph(title,styles["HPH2"])); data_rows=[[ _p(h,styles["HPSmall"]) for h in headers]]+rows
-        tab=Table(data_rows,colWidths=widths,repeatRows=1); tab.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP"),("ALIGN",(-3,1),(-1,-1),"RIGHT") ])); story.extend([tab,Spacer(1,4*mm)])
+        tab=Table(data_rows,colWidths=widths,repeatRows=1); tab.setStyle(TableStyle([("GRID",(0,0),(-1,-1),0.25,colors.lightgrey),("BACKGROUND",(0,0),(-1,0),colors.HexColor("#EAECEF")),("FONTNAME",(0,0),(-1,0),"Helvetica-Bold"),("FONTSIZE",(0,0),(-1,-1),7),("VALIGN",(0,0),(-1,-1),"TOP"),("ALIGN",(-montants,1),(-1,-1),"RIGHT"),("TOPPADDING",(0,1),(-1,-1),marge),("BOTTOMPADDING",(0,1),(-1,-1),marge) ])); story.extend([tab,Spacer(1,4*mm)])
 
     bilan=data.get("etats",{}).get("bilan",{})
     ar=[]
@@ -64,19 +64,26 @@ def generer_liasse_pdf(data):
     if detail.get("actif"):
         ar=[[r.get("numero",""),_p(r.get("label",""),styles["HPDetail"] if r.get("type")=="detail" else styles["HPSmall"]),
              *([_f(v) for v in r.get("valeurs",[])] if r.get("type")!="titre" else ["","","",""])] for r in detail["actif"]]
-    money_table("Bilan - Actif",["Réf.","Libellé","Brut N","Amort./Prov.","Net N","Net N-1"],ar,[20*mm,105*mm,30*mm,30*mm,30*mm,30*mm])
+    money_table("Bilan - Actif",["Réf.","Libellé","Brut N","Amort./Prov.","Net N","Net N-1"],ar,[20*mm,105*mm,30*mm,30*mm,30*mm,30*mm],montants=4)
     pr=[]
     for sec in ("capitaux_propres","financement_permanent","passif_circulant","tresorerie"):
         for r in bilan.get("passif",{}).get(sec,[]): pr.append([r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),_f(r.get("montant")),_f(r.get("n1"))])
     if detail.get("passif"):
-        pr=[[r.get("numero",""),_p(r.get("label",""),styles["HPSmall"]),
+        pr=[[r.get("numero",""),_p(r.get("label",""),styles["HPDetail"] if r.get("type")=="detail" else styles["HPSmall"]),
              *([_f(v) for v in r.get("valeurs",[])] if r.get("type")!="titre" else ["",""])] for r in detail["passif"]]
     money_table("Bilan - Passif",["Réf.","Libellé","N","N-1"],pr,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
 
-    cpc=[]
-    for r in data.get("etats",{}).get("cpc",{}).get("lignes",[]):
-        cpc.append([r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),"" if r.get("montant") is None else _f(r.get("montant")),"" if r.get("n1") is None else _f(r.get("n1"))])
-    money_table("Compte de Produits et Charges",["Réf.","Libellé","N","N-1"],cpc,[25*mm,145*mm,38*mm,38*mm]); story.append(PageBreak())
+    etat_cpc=data.get("etats",{}).get("cpc",{}); lignes_cpc=etat_cpc.get("lignes",[])
+    vide=lambda v: "" if v is None else _f(v)
+    def table_cpc(entetes,cles,largeurs,**options):
+        money_table("Compte de Produits et Charges",["Réf.","Libellé",*entetes],
+                    [[r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),*(vide(r.get(k)) for k in cles)] for r in lignes_cpc],largeurs,**options)
+    if any("propre" in r for r in lignes_cpc):
+        table_cpc(["Propres à l'exercice","Exercices précédents","Total N","Total N-1"],("propre","anterieur","montant","n1"),[20*mm,102*mm,32*mm,32*mm,30*mm,30*mm],montants=4,marge=2)
+    else:  # archives finalisées avant le lot 995
+        table_cpc(["N","N-1"],("montant","n1"),[25*mm,145*mm,38*mm,38*mm])
+    for note in etat_cpc.get("notes") or []: story.append(_p(note,styles["HPSmall"]))
+    story.append(PageBreak())
 
     passage=[[ _p(r.get("rubrique"),styles["HPSmall"]),_f(r.get("montant"))] for r in data.get("fiscal",{}).get("passage_resultat_fiscal",[])]
     money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
@@ -84,8 +91,11 @@ def generer_liasse_pdf(data):
     fs=[[_p("IS théorique",styles["HPSmall"]),_f(liq.get("is_theorique"))],[_p("Cotisation minimale exigible",styles["HPSmall"]),_f(liq.get("cm_exigible"))],[_p("Impôt dû avant acomptes",styles["HPSmall"]),_f(liq.get("impot_du_avant_acomptes"))],[_p("Solde à payer",styles["HPSmall"]),_f(liq.get("solde_a_payer"))],[_p("Excédent total",styles["HPSmall"]),_f(liq.get("excedent_total"))]]
     money_table("Synthèse IS / CM / liquidation",["Rubrique","Montant"],fs,[180*mm,55*mm]); story.append(PageBreak())
 
-    esg=[[r.get("code",""),_p(r.get("libelle"),styles["HPSmall"]),_f(r.get("montant")),_f(r.get("n1"))] for r in data.get("etats",{}).get("esg",{}).get("lignes",[])]
+    etat_esg=data.get("etats",{}).get("esg",{}); detail_esg=etat_esg.get("detail") or {}
+    esg=[[r.get("code",""),_p(r.get("libelle"),styles["HPDetail"] if r.get("type")=="ligne" else styles["HPSmall"]),*(["",""] if r.get("type")=="titre" else [_f(r.get("montant")),_f(r.get("n1"))])]
+         for r in detail_esg.get("lignes") or etat_esg.get("lignes",[])]
     money_table("État des Soldes de Gestion",["Réf.","Libellé","N","N-1"],esg,[25*mm,145*mm,38*mm,38*mm])
+    for note in detail_esg.get("notes") or []: story.append(_p(note,styles["HPSmall"]))
     tf=data.get("etats",{}).get("tableau_financement",{})
     if tf.get("applicable", True) is False:
         story.append(Paragraph("Tableau de financement", styles["HPH2"]))

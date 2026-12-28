@@ -282,10 +282,10 @@ export function calculerESG(soldes) {
   // Dotations et reprises retenues : uniquement les éléments DURABLES
   // (amortissements, provisions sur actif immobilisé et provisions durables) ;
   // celles relatives aux actifs et passifs circulants sont exclues conformément au CGNC.
-  const dotationsDurables = sd(soldes, ['6191', '6192', '6193', '6194', '61955'])
+  const dotationsDurables = sd(soldes, ['6191', '6192', '6193', '6194', '61955', '61981'])
                           + sd(soldes, ['6391', '6392', '6393'])
                           + sd(soldes, ['6591', '6594', '65955', '65962'])
-  const reprisesDurables  = sc(soldes, ['7191', '7192', '7193', '7194', '71955'])
+  const reprisesDurables  = sc(soldes, ['7191', '7192', '7193', '7194', '71955', '71981'])
                           + sc(soldes, ['7391', '7392', '7393'])
                           + sc(soldes, ['7591', '7594', '75955', '75962'])
                           + sc(soldes, ['757'])   // reprises sur subventions d'investissement

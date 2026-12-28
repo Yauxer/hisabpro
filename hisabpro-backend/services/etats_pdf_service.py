@@ -97,9 +97,10 @@ def construire_etat_pdf_officiel(db, societe_id: int, exercice: int, etat: str,
         esg = li.get("etats", {}).get("esg", {})
         colonnes = [str(exercice)] + ([str(int(exercice)-1)] if comparatif else [])
         lignes = []
-        for r in esg.get("lignes", []) or []:
-            vals = [_n(r.get("montant"))] + ([_n(r.get("n1"))] if comparatif else [])
-            lignes.append({"type": "total", "numero": r.get("code"), "label": r.get("libelle", ""), "valeurs": vals})
+        for r in (esg.get("detail") or {}).get("lignes") or esg.get("lignes", []) or []:
+            genre = r.get("type") or "total"
+            vals = [] if genre == "titre" else [_n(r.get("montant"))] + ([_n(r.get("n1"))] if comparatif else [])
+            lignes.append({"type": genre, "niveau": 1 if genre == "ligne" else 0, "numero": r.get("code"), "label": r.get("libelle", ""), "valeurs": vals})
         return {**base, "titre": "ÉTAT DES SOLDES DE GESTION", "sous_titre": "TFR et capacité d'autofinancement — CGNC",
                 "colonnes": colonnes, "lignes": lignes, "nom_fichier": f"esg_{exercice}.pdf"}
 

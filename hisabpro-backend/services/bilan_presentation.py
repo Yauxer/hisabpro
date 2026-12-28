@@ -24,6 +24,18 @@ def brut_detail(soldes, prefixes):
                       if compte.startswith(tuple(prefixes))), Decimal('0')))
 
 
+def lignes_passif_detail(spec, parent, parent_n1, soldes, soldes_n1, n1_disponible):
+    """Sous-postes du passif (solde créditeur), avec un reste visible si un compte n'y entre pas."""
+    n = [-brut_detail(soldes, d['prefixes']) for d in spec['details']]
+    n1 = [-brut_detail(soldes_n1, d['prefixes']) if n1_disponible else None for d in spec['details']]
+    lignes = [(d['code'], d['label'], v, v1) for d, v, v1 in zip(spec['details'], n, n1)]
+    reste = money(parent['montant']) - sum(n, Decimal('0'))
+    reste_n1 = money(parent_n1['montant']) - sum(n1, Decimal('0')) if n1_disponible else None
+    if spec['details'] and (abs(reste) >= C or abs(reste_n1 or 0) >= C):
+        lignes.append(('…', 'Autres comptes de la rubrique', reste, reste_n1))
+    return [{'type': 'detail', 'numero': c, 'label': l, 'valeurs': [float(v), None if v1 is None else float(v1)], 'niveau': 1} for c, l, v, v1 in lignes]
+
+
 def lignes_bilan_detaille(bilan, soldes, bilan_n1, soldes_n1, cote, n1_disponible):
     """Retourne les lignes structurées consommées par le PDF, sans changer la liasse."""
     if cote not in ('actif', 'passif'):
@@ -48,6 +60,8 @@ def lignes_bilan_detaille(bilan, soldes, bilan_n1, soldes_n1, cote, n1_disponibl
                 vals = [parent['montant'], parent_n1['montant'] if n1_disponible else None]
             lignes.append({'type': 'rubrique', 'numero': spec['code'],
                            'label': spec['label'], 'valeurs': vals, 'niveau': 0})
+            if cote == 'passif':
+                lignes += lignes_passif_detail(spec, parent, parent_n1, soldes, soldes_n1, n1_disponible)
             details = spec['details'] if cote == 'actif' else []
             sommes_n = Decimal('0'); sommes_n1 = Decimal('0')
             for detail in details:

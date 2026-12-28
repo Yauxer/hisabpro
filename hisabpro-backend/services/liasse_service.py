@@ -143,7 +143,9 @@ def calculer_cpc(soldes: Dict[str, Any]) -> Dict[str, Any]:
         {"type":"total","code":"X","libelle":"Résultat non courant","montant":num(X)},
         {"type":"total","code":"XI","libelle":"Résultat avant impôts","montant":num(XI)},
         {"type":"ligne","code":"XII","libelle":"Impôts sur les résultats","montant":num(XII)},
-        {"type":"total","code":"XV","libelle":"Résultat net de l'exercice","montant":num(net)},
+        {"type":"total","code":"XIII","libelle":"Résultat net de l'exercice","montant":num(net)},
+        {"type":"total","code":"XIV","libelle":"Total des produits (I + IV + VIII)","montant":num(money(I+IV+VIII))},
+        {"type":"total","code":"XV","libelle":"Total des charges (II + V + IX + XII)","montant":num(money(II+V+IX+XII))},
     ]
     return {"I":num(I),"II":num(II),"III":num(III),"IV":num(IV),"V":num(V),"VI":num(VI),"VII":num(VII),
             "VIII":num(VIII),"IX":num(IX),"X":num(X),"XI":num(XI),"XII":num(XII),"resultat_net":num(net),"lignes":lignes}
@@ -241,16 +243,27 @@ def message_comptes_non_repris(soldes: Dict[str, Any]) -> str:
     return texte
 
 
-def calculer_esg(soldes: Dict[str, Any]) -> Dict[str, Any]:
+def composantes_esg(soldes: Dict[str, Any]) -> Dict[str, Decimal]:
+    """Montants de l'ESG, source unique des soldes et de leur détail (lot 995)."""
     vm=_sc(soldes,("711",)); ar=_sd(soldes,("611",)); marge=money(vm-ar)
     vbs=_sc(soldes,("712",)); var=_sc(soldes,("713",)); ip=_sc(soldes,("714",)); prod=money(vbs+var+ip)
     ac=_sd(soldes,("612",)); ace=_sd(soldes,("613","614")); conso=money(ac+ace); va=money(marge+prod-conso)
     sub=_sc(soldes,("716",)); it=_sd(soldes,("616",)); pers=_sd(soldes,("617",)); ebe=money(va+sub-it-pers)
     ape=_sc(soldes,("718",)); acex=_sd(soldes,("618",)); rep=_sc(soldes,("719",)); dot=_sd(soldes,("619",)); re=money(ebe+ape-acex+rep-dot)
     rf=money(_sc(soldes,("73",))-_sd(soldes,("63",))); rc=money(re+rf); rnc=money(_sc(soldes,("75",))-_sd(soldes,("65",))); imp=_sd(soldes,("67",)); net=money(rc+rnc-imp)
-    dotdur=_sd(soldes,("6191","6192","6193","6194","61955"))+_sd(soldes,("6391","6392","6393"))+_sd(soldes,("6591","6594","65955","65962"))
-    repdur=_sc(soldes,("7191","7192","7193","7194","71955"))+_sc(soldes,("7391","7392","7393"))+_sc(soldes,("7591","7594","75955","75962"))+_sc(soldes,("757",))
+    # 61981 et 71981 : amortissements des exercices antérieurs, toujours durables.
+    dot_e=_sd(soldes,("6191","6192","6193","6194","61955","61981")); dot_f=_sd(soldes,("6391","6392","6393")); dot_nc=_sd(soldes,("6591","6594","65955","65962"))
+    rep_e=_sc(soldes,("7191","7192","7193","7194","71955","71981")); rep_f=_sc(soldes,("7391","7392","7393")); rep_nc=_sc(soldes,("7591","7594","75955","75962"))+_sc(soldes,("757",))
+    dotdur=dot_e+dot_f+dot_nc; repdur=rep_e+rep_f+rep_nc
     ces=_sc(soldes,("751",)); vna=_sd(soldes,("651",)); caf=money(net+dotdur-repdur-ces+vna)
+    return dict(vm=vm,ar=ar,marge=marge,vbs=vbs,var=var,ip=ip,prod=prod,ac=ac,ace=ace,conso=conso,va=va,sub=sub,it=it,pers=pers,ebe=ebe,
+                ape=ape,acex=acex,rep=rep,dot=dot,re=re,rf=rf,rc=rc,rnc=rnc,imp=imp,net=net,dot_e=dot_e,dot_f=dot_f,dot_nc=dot_nc,
+                rep_e=rep_e,rep_f=rep_f,rep_nc=rep_nc,ces=ces,vna=vna,caf=caf)
+
+
+def calculer_esg(soldes: Dict[str, Any]) -> Dict[str, Any]:
+    c=composantes_esg(soldes)
+    marge,prod,conso,va,ebe,re,rf,rc,rnc,net,caf=(c[k] for k in ("marge","prod","conso","va","ebe","re","rf","rc","rnc","net","caf"))
     rows=[
         ("I","Marge brute",marge),("II","Production de l'exercice",prod),("III","Consommation de l'exercice",conso),("IV","Valeur ajoutée",va),
         ("V","Excédent brut d'exploitation",ebe),("VI","Résultat d'exploitation",re),("VII","Résultat financier",rf),("VIII","Résultat courant",rc),
@@ -436,6 +449,60 @@ def calculer_tableau_financement(soldes, soldes_n1, cpc, cpc_n1, flux_financemen
     }
 
 
+# Comptes du plan réservés aux exercices antérieurs. 6708 mélange rappels et dégrèvements : non ventilé, signalé.
+COMPTES_ANTERIEURS = ("6118","6128","61298","6148","6168","6178","6188","6198","6318","6338","6388","6398","6518","6568","6588","6598",
+                      "7118","7128","71298","7148","7168","7188","7198","7328","7338","7388","7398","7518","7568","7578","7588","7598")
+
+
+def ventiler_cpc(cpc, soldes):
+    """Ajoute à chaque ligne la part propre à l'exercice et celle des exercices précédents."""
+    anterieurs=calculer_cpc({c:v for c,v in (soldes or {}).items() if c.startswith(COMPTES_ANTERIEURS)})["lignes"]
+    for ligne,ant in zip(cpc["lignes"],anterieurs):
+        if ligne["montant"] is None: continue
+        ligne["anterieur"]=ant["montant"]
+        ligne["propre"]=num(money(ligne["montant"])-money(ant["montant"]))
+
+
+def _comptes_non_nuls(soldes, prefixes):
+    return sorted(c for c,v in (soldes or {}).items() if c.startswith(prefixes) and money(money(v["debit"])-money(v["credit"])))
+
+
+def notes_cpc(soldes):
+    comptes=_comptes_non_nuls(soldes,("6708",))
+    return [f"Compte {', '.join(comptes)} (rappels et dégrèvements d'impôts) : classé avec l'exercice. À vérifier s'il concerne des exercices précédents."] if comptes else []
+
+
+def detailler_esg(soldes, flux, soldes_n1, flux_n1, n1_disponible):
+    """Formation des résultats, CAF et autofinancement ligne par ligne, avec les montants de `composantes_esg`."""
+    def valeurs(s, f):
+        c=composantes_esg(s); div=money((f or {}).get("distributions_benefices"))
+        return {**c,"benefice":max(c["net"],ZERO),"perte":max(-c["net"],ZERO),"div":div,"auto":money(c["caf"]-div)}
+    spec=[
+        ("titre","","Tableau de formation des résultats (TFR)",None),
+        ("ligne","","Ventes de marchandises (en l'état)","vm"),("ligne","","- Achats revendus de marchandises","ar"),("total","I","Marge brute sur ventes en l'état","marge"),
+        ("ligne","","+ Ventes de biens et services produits","vbs"),("ligne","","+ Variation des stocks de produits","var"),
+        ("ligne","","+ Immobilisations produites par l'entreprise pour elle-même","ip"),("total","II","Production de l'exercice","prod"),
+        ("ligne","","- Achats consommés de matières et fournitures","ac"),("ligne","","- Autres charges externes","ace"),("total","III","Consommation de l'exercice","conso"),
+        ("total","IV","Valeur ajoutée (I + II - III)","va"),
+        ("ligne","","+ Subventions d'exploitation","sub"),("ligne","","- Impôts et taxes","it"),("ligne","","- Charges de personnel","pers"),("total","V","Excédent brut d'exploitation (EBE) ou insuffisance","ebe"),
+        ("ligne","","+ Autres produits d'exploitation","ape"),("ligne","","- Autres charges d'exploitation","acex"),("ligne","","+ Reprises d'exploitation, transferts de charges","rep"),
+        ("ligne","","- Dotations d'exploitation","dot"),("total","VI","Résultat d'exploitation","re"),("total","VII","Résultat financier","rf"),("total","VIII","Résultat courant","rc"),
+        ("total","IX","Résultat non courant","rnc"),("ligne","","- Impôts sur les résultats","imp"),("total","X","Résultat net de l'exercice","net"),
+        ("titre","","Capacité d'autofinancement (CAF) et autofinancement",None),
+        ("ligne","","Résultat net : bénéfice (+)","benefice"),("ligne","","Résultat net : perte (-)","perte"),
+        ("ligne","","+ Dotations d'exploitation (éléments durables)","dot_e"),("ligne","","+ Dotations financières (éléments durables)","dot_f"),("ligne","","+ Dotations non courantes (éléments durables)","dot_nc"),
+        ("ligne","","- Reprises d'exploitation (éléments durables)","rep_e"),("ligne","","- Reprises financières (éléments durables)","rep_f"),
+        ("ligne","","- Reprises non courantes (éléments durables, subventions d'investissement comprises)","rep_nc"),
+        ("ligne","","- Produits des cessions d'immobilisations","ces"),("ligne","","+ Valeurs nettes d'amortissements des immobilisations cédées","vna"),
+        ("total","CAF","Capacité d'autofinancement","caf"),("ligne","","- Distributions de bénéfices","div"),("total","AF","Autofinancement","auto"),
+    ]
+    n=valeurs(soldes,flux); p=valeurs(soldes_n1,flux_n1) if n1_disponible else {}
+    lignes=[{"type":t,"code":c,"libelle":l,"montant":num(n[k]) if k else None,"n1":num(p[k]) if k and p else None} for t,c,l,k in spec]
+    comptes=_comptes_non_nuls(soldes,("61984","6398","6598","71984","7398","7598"))
+    notes=[f"Comptes {', '.join(comptes)} (dotations ou reprises d'exercices antérieurs) : non repris dans la CAF, car le compte ne dit pas si l'élément est durable. À vérifier."] if comptes else []
+    return {"lignes":lignes,"notes":notes}
+
+
 def detail_cpc(soldes, db=None, societe_id=None):
     rows=[]
     for c in sorted(soldes or {}):
@@ -473,6 +540,7 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
     cpc=calculer_cpc(s); cpc1=calculer_cpc(s1); bilan=calculer_bilan(s,cpc["resultat_net"]); bilan1=calculer_bilan(s1,cpc1["resultat_net"])
     esg=calculer_esg(s); esg1=calculer_esg(s1)
     n1_disponible = bool(src1.get("disponible"))
+    ventiler_cpc(cpc,s)
     tf=calculer_tableau_financement(
         s, s1, cpc, cpc1, src.get("flux_financement"), src1.get("flux_financement"),
         n1_disponible=n1_disponible,
@@ -568,8 +636,9 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
         "etats":{
             "bilan":{"actif":{**actif,"total":bilan["actif"]["total"],"total_n1":bilan1["actif"]["total"] if n1_disponible else None},"passif":{**passif,"total":bilan["passif"]["total"],"total_n1":bilan1["passif"]["total"] if n1_disponible else None},"equilibre":bilan["equilibre"],"ecart":bilan["ecart"],
                      "detail":{cote:lignes_bilan_detaille(bilan,s,bilan1,s1,cote,n1_disponible) for cote in ("actif","passif")}},
-            "cpc":{"lignes":cpc_rows,"resultat_net":cpc["resultat_net"],"resultat_net_n1":cpc1["resultat_net"] if n1_disponible else None},
-            "esg":{"lignes":esg_rows,"caf":esg["caf"],"caf_n1":esg1["caf"] if n1_disponible else None},
+            "cpc":{"lignes":cpc_rows,"resultat_net":cpc["resultat_net"],"resultat_net_n1":cpc1["resultat_net"] if n1_disponible else None,"notes":notes_cpc(s)},
+            "esg":{"lignes":esg_rows,"caf":esg["caf"],"caf_n1":esg1["caf"] if n1_disponible else None,
+                   "detail":detailler_esg(s,src.get("flux_financement"),s1,src1.get("flux_financement"),n1_disponible)},
             "tableau_financement":tf,
             "detail_cpc":detail_cpc(s, db=db, societe_id=societe_id),
         },
