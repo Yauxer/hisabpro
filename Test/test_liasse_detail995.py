@@ -14,6 +14,7 @@ from services import liasse_service as liasse
 from services.bilan_presentation import SPEC, lignes_bilan_detaille
 from services.liasse_pdf import generer_liasse_pdf
 from test_liasse_bilan985 import COMPTES, LIAISON, PLAN, balance
+from liasse_excel_support import ouvrir, rangees
 from test_patch09_3_liasse_fiscale import _dummy_liasse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -123,29 +124,25 @@ def test_995_pdf_nouveau_et_archive_ancienne(ancien):
 @pytest.mark.skipif(not shutil.which('node'), reason='Node absent')
 def test_995_excel_et_ecran_bilan_identiques_au_serveur():
     script = r'''
-const fs=require('fs'), XLSX=require('xlsx');
-const lire=f=>fs.readFileSync(f,'utf8').replace(/^import .*$/mg,'').replaceAll('export ','');
-const NOTE_REPERES=new Function(lire('src/utils/liassePresentation.js')+'; return NOTE_REPERES;')();
-const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
-const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
+const fs=require('fs');
 const e=JSON.parse(fs.readFileSync(0,'utf8'));
-const feuilles=d=>{const c=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
- new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+';return exporterExcel;')(XLSX,NOTE_REPERES,c.telecharger)(d);
- const w=XLSX.read(c.lire(),{type:'array'});return Object.fromEntries(['CPC','ESG'].map(n=>[n,XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:null})]))};
+const lire=f=>fs.readFileSync(f,'utf8').replace(/^import .*$/mg,'').replaceAll('export ','');
 const m=new Function(lire('src/data/etatsSynthese.js')+'; return {calculerCPC,calculerBilan,calculerESG};')();
 const presenter=new Function('rubriques',lire('src/data/bilanPresentation.js')+'; return presenterBilan;')(JSON.parse(fs.readFileSync('src/data/bilanRubriques.json','utf8')));
 const b=m.calculerBilan(e.soldes,m.calculerCPC(e.soldes).resultatNet), z=m.calculerBilan({},0);
 const passif=presenter(b,e.soldes,z,{},false).filter(s=>s.side==='passif').flatMap(s=>s.groups).flatMap(g=>g.details.map(d=>[d.code,d.montant,d.montantN1]));
-console.log(JSON.stringify({neuf:feuilles(e.neuf),ancien:feuilles(e.ancien),passif,caf:m.calculerESG(e.soldes).caf,caf81:m.calculerESG(e.s81).caf}));
+console.log(JSON.stringify({passif,caf:m.calculerESG(e.soldes).caf,caf81:m.calculerESG(e.s81).caf}));
 '''
     r = subprocess.run(['node', '-e', script], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=60,
-                       input=json.dumps({'soldes': SOLDES, 'neuf': dossier(), 'ancien': dossier(True), 's81': soldes(c61981=100, c28321=-100)}))
+                       input=json.dumps({'soldes': SOLDES, 's81': soldes(c61981=100, c28321=-100)}))
     assert r.returncode == 0, r.stderr
     x = json.loads(r.stdout)
+    for nom, d in (('neuf', dossier()), ('ancien', dossier(True))):
+        w = ouvrir(json.loads(json.dumps(d, default=str))); x[nom] = {f: rangees(w, f) for f in ('CPC', 'ESG')}
     ligne = lambda f, code: next(l for l in f if l[0] == code)
-    assert x['neuf']['CPC'][0] == ['Réf.', 'Libellé', "Propres à l'exercice", 'Exercices précédents', 'Total N', 'Total N-1']
+    assert x['neuf']['CPC'][5][2:4] == ["Propres à l'exercice", 'Exercices précédents']
     assert ligne(x['neuf']['CPC'], 'XIII')[2:5] == [660, 30, 690] and ligne(x['neuf']['ESG'], 'AF')[2] == 540
-    assert x['ancien']['CPC'][0] == ['Réf.', 'Libellé', 'N', 'N-1'] and ligne(x['ancien']['ESG'], 'CAF')[2] == 640
+    assert x['ancien']['CPC'][4] == ['Réf.', 'Libellé', 'Exercice', 'Exercice précédent'] and ligne(x['ancien']['ESG'], 'CAF')[2] == 640
     serveur = lignes_bilan_detaille(liasse.calculer_bilan(SOLDES, 690), SOLDES, liasse.calculer_bilan({}, 0), {}, 'passif', False)
     assert x['passif'] == [[l['numero'], *l['valeurs']] for l in serveur if l['type'] == 'detail'] and len(x['passif']) == sum(len(g['details']) for s in SPEC if s['side'] == 'passif' for g in s['groups'])
     assert x['caf'] == 640 and x['caf81'] == 0

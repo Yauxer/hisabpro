@@ -24,6 +24,7 @@ import models
 from services.etats_synthese_service import source_etats_synthese
 from services.fec_exercice_service import controler_fec_exercice
 from services.etic_service import construire_etic
+from services.liasse_controles_service import controle_affectation, controles_tableaux, lignes_affectation
 from services.liasse_tableaux_service import construire_tableaux
 from services.plan_comptable import libelle_compte
 from services.bilan_presentation import lignes_bilan_detaille
@@ -608,6 +609,10 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
          else "Premier exercice / reprise sans comparatif N-1 : contrôle de variation non applicable."),
         True,
     ))
+    tableaux=construire_tableaux(db,societe_id,exercice,s,s1,n1_disponible,fiscal)
+    c2=next((x.get("contenu") for x in etic.get("sections",[]) if x.get("code")=="C2"),None)
+    checks += [_controle(*c) for c in controles_tableaux(tableaux,bilan,s1,n1_disponible)]
+    checks.append(_controle(*controle_affectation(s,s1,cpc1["resultat_net"],n1_disponible,lignes_affectation(db,societe_id,exercice),c2)))
     bloq=[c for c in checks if c["bloquant"] and not c["ok"]]; warns=[c for c in checks if (not c["bloquant"]) and not c["ok"]]
 
     archive=db.query(models.LiasseFiscaleArchive).filter_by(societe_id=societe_id,exercice=exercice).order_by(models.LiasseFiscaleArchive.version.desc()).first() if hasattr(models,"LiasseFiscaleArchive") else None
@@ -642,7 +647,7 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
                    "detail":detailler_esg(s,src.get("flux_financement"),s1,src1.get("flux_financement"),n1_disponible)},
             "tableau_financement":tf,
             "detail_cpc":detail_cpc(s, db=db, societe_id=societe_id),
-            "tableaux":construire_tableaux(db,societe_id,exercice,s,s1,n1_disponible,fiscal),
+            "tableaux":tableaux,
         },
         "fiscal":{"passage_resultat_fiscal":passage,"situation":fiscal,"erreur":fiscal_error},
         "fec":fec,

@@ -1111,18 +1111,11 @@ def finaliser_liasse(
     }
 
 
-@router.get("/liasse/{exercice}/pdf")
-def exporter_liasse_pdf(
-    exercice: int,
-    archive: bool = Query(False, description="Exporter l'archive finale plutôt que le calcul live"),
-    current_user=Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
+def _liasse_a_exporter(db, societe_id: int, exercice: int, archive: bool):
+    """Liasse à exporter (PDF ou Excel) : archive figée ou calcul courant, et suffixe du fichier."""
     import json
     from services.liasse_service import construire_liasse
-    from services.liasse_pdf import generer_liasse_pdf
 
-    societe_id = current_user["societe_id"]
     if archive:
         rec = db.query(models.LiasseFiscaleArchive).filter_by(
             societe_id=societe_id, exercice=exercice
@@ -1145,6 +1138,20 @@ def exporter_liasse_pdf(
         # Un recalcul live demandé explicitement reste provisoire, même si une
         # archive finale existe déjà. Seul archive=true exporte le document figé.
         suffixe = "PROVISOIRE"
+    return data, suffixe
+
+
+@router.get("/liasse/{exercice}/pdf")
+def exporter_liasse_pdf(
+    exercice: int,
+    archive: bool = Query(False, description="Exporter l'archive finale plutôt que le calcul live"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from services.liasse_pdf import generer_liasse_pdf
+
+    societe_id = current_user["societe_id"]
+    data, suffixe = _liasse_a_exporter(db, societe_id, exercice, archive)
     pdf = generer_liasse_pdf(data)
     ice = str(data.get("societe", {}).get("ice") or societe_id).replace(" ", "")
     nom = f"{ice}_LIASSE_{exercice}_{suffixe}.pdf"
@@ -1153,6 +1160,28 @@ def exporter_liasse_pdf(
         media_type="application/pdf",
         headers={
             "Content-Disposition": f'attachment; filename="{nom}"',
+            "X-HisabPro-Liasse-Statut": suffixe,
+        },
+    )
+
+
+@router.get("/liasse/{exercice}/xlsx")
+def exporter_liasse_xlsx(
+    exercice: int,
+    archive: bool = Query(False, description="Exporter l'archive finale plutôt que le calcul live"),
+    current_user=Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    from services.liasse_excel import generer_liasse_xlsx
+
+    societe_id = current_user["societe_id"]
+    data, suffixe = _liasse_a_exporter(db, societe_id, exercice, archive)
+    ice = str(data.get("societe", {}).get("ice") or societe_id).replace(" ", "")
+    return Response(
+        content=generer_liasse_xlsx(data),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={
+            "Content-Disposition": f'attachment; filename="{ice}_LIASSE_{exercice}_{suffixe}.xlsx"',
             "X-HisabPro-Liasse-Statut": suffixe,
         },
     )

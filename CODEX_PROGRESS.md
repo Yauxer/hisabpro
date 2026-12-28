@@ -39881,3 +39881,39 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Etape 4 : export Excel presente comme le modele ; etape 5 : controles de rapprochement, apres accord
 
 <!-- CODEX_STEP {"id": "LF-996", "objectif": "Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK", "fichiers": ["hisabpro-backend/services/liasse_service.py", "src/pages/LiasseFiscale.jsx"], "fait": "Postes du CPC, immobilisations, amortissements, provisions, passage fiscal ligne a ligne (ecran, PDF, Excel)", "tests": "996 : 12 calculs + 2 navigateur OK ; voisins 128 OK + 1 echec ancien XLSX.writeFile ; isoles 18 OK dont relances de test_589 et etats803[1440] apres echecs de ressources ; build OK", "limites": "Archives finalisees inchangees ; suites balances et restauration non relancees (code non touche) ; validation comptable a faire", "zip": "HisabPro_996_Liasse_Tableaux.zip", "prochaine": "Etape 4 : export Excel presente comme le modele ; etape 5 : controles de rapprochement, apres accord", "statut": "termine", "date_utc": "2026-12-28T14:12:38+00:00"} -->
+
+## Journal actif — LF-997 — en_cours — 2026-12-28T14:25:38+00:00
+
+- Objectif : Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK
+- Fichiers : src/pages/LiasseFiscale.jsx, hisabpro-backend/services/liasse_service.py
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire exportXlsxLogo.js, exporterExcel, controles de construire_liasse, affectation du resultat
+
+<!-- CODEX_STEP {"id": "LF-997", "objectif": "Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK", "fichiers": ["src/pages/LiasseFiscale.jsx", "hisabpro-backend/services/liasse_service.py"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire exportXlsxLogo.js, exporterExcel, controles de construire_liasse, affectation du resultat", "statut": "en_cours", "date_utc": "2026-12-28T14:25:38+00:00"} -->
+
+## Journal actif — LF-997 — en_cours — 2026-12-28T14:35:21+00:00
+
+- Objectif : Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK
+- Fichiers : src/pages/LiasseFiscale.jsx, hisabpro-backend/services/liasse_service.py
+- Accompli / point exact : liasse_excel.py, liasse_controles_service.py, route xlsx, ecran, tests migres vers le classeur serveur
+- Tests et preuves : Unitaires 997/995/996/voisins OK ; test_patch128 : 1 erreur anterieure (stub models) ; affectation reelle PG 1 OK ; suites isolees en cours b1,b2,b3
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire b1-b3, voisins patch08/081/055, docs, ZIP HisabPro_997, commit, push
+
+<!-- CODEX_STEP {"id": "LF-997", "objectif": "Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK", "fichiers": ["src/pages/LiasseFiscale.jsx", "hisabpro-backend/services/liasse_service.py"], "fait": "liasse_excel.py, liasse_controles_service.py, route xlsx, ecran, tests migres vers le classeur serveur", "tests": "Unitaires 997/995/996/voisins OK ; test_patch128 : 1 erreur anterieure (stub models) ; affectation reelle PG 1 OK ; suites isolees en cours b1,b2,b3", "limites": "À préciser.", "zip": null, "prochaine": "Lire b1-b3, voisins patch08/081/055, docs, ZIP HisabPro_997, commit, push", "statut": "en_cours", "date_utc": "2026-12-28T14:35:21+00:00"} -->
+
+## Journal actif — LF-997 — termine — 2026-12-28T15:05:01+00:00
+
+- Objectif : Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK
+- Fichiers : src/pages/LiasseFiscale.jsx, hisabpro-backend/services/liasse_service.py
+- Accompli / point exact : Classeur Excel serveur (un onglet par tableau), 4 controles de rapprochement, tests migres, docs
+- Tests et preuves : Unitaires et voisins 179 OK ; isoles 23 OK (996, 995, archive, navigation, bilan detaille, 943, 807, logos, 805, 803, 997) ; build OK ; test_patch128 1 erreur anterieure (stub models), verifiee sur dbc20d3
+- PostgreSQL réel / navigateur / limites : Balances et restauration non relancees ; validation comptable des controles a faire
+- ZIP : HisabPro_997_Liasse_Excel_Controles.zip
+- Prochaine action : Etape 6 : tableaux absents (dotations, stocks), titres officiels requis
+
+<!-- CODEX_STEP {"id": "LF-997", "objectif": "Export Excel de la liasse presente comme le modele (un onglet par tableau) + controles de rapprochement avant finalisation ; commit+push si tests OK", "fichiers": ["src/pages/LiasseFiscale.jsx", "hisabpro-backend/services/liasse_service.py"], "fait": "Classeur Excel serveur (un onglet par tableau), 4 controles de rapprochement, tests migres, docs", "tests": "Unitaires et voisins 179 OK ; isoles 23 OK (996, 995, archive, navigation, bilan detaille, 943, 807, logos, 805, 803, 997) ; build OK ; test_patch128 1 erreur anterieure (stub models), verifiee sur dbc20d3", "limites": "Balances et restauration non relancees ; validation comptable des controles a faire", "zip": "HisabPro_997_Liasse_Excel_Controles.zip", "prochaine": "Etape 6 : tableaux absents (dotations, stocks), titres officiels requis", "statut": "termine", "date_utc": "2026-12-28T15:05:01+00:00"} -->

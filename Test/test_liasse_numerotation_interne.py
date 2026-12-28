@@ -2,10 +2,7 @@
 from copy import deepcopy
 from io import BytesIO
 from pathlib import Path
-import json
 import re
-import shutil
-import subprocess
 
 import pytest
 from pypdf import PdfReader
@@ -13,6 +10,7 @@ from services.etic_service import CATALOGUE_ETIC
 from services.liasse_presentation import NOTE_REPERES
 from services.liasse_pdf import generer_liasse_pdf
 from services.liasse_service import empreinte_liasse
+from liasse_excel_support import ouvrir, rangees
 from test_patch09_3_liasse_fiscale import _dummy_liasse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,42 +40,23 @@ def test_pdf_ancien_snapshot_sections_desordonnees_conserve_empreinte():
     assert data == before and empreinte_liasse(data) == empreinte
 
 
-@pytest.mark.skipif(not shutil.which('node'), reason='Node absent')
 @pytest.mark.parametrize("avec_logo", [False, True])
 def test_excel_reel_toutes_sections_archives_et_inconnus(avec_logo):
-    script = r'''
-const assert=require('node:assert/strict'), fs=require('node:fs'), XLSX=require('xlsx');
-const NOTE_REPERES=new Function(fs.readFileSync('src/utils/liassePresentation.js','utf8').replaceAll('export ','')+'; return NOTE_REPERES;')();
-const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
-const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
-const capture=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-const exporter=new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+'; return exporterExcel;')(
- XLSX,NOTE_REPERES,capture.telecharger);
-const codes=__CODES__.reverse();
-const data={societe:__SOCIETE__,exercice:2026,statut:'finalisee',archive:{version:1,empreinte_sha256:'ancienne-empreinte'},
- etic:{sections:[...codes,'ancien-code'].map(code=>({code,titre:'Tableau conservé',contenu:{texte:'Justificatif'}}))},
- etats:{cpc:{lignes:[{code:'XV',libelle:'Résultat',montant:-3000,n1:0}]}}};
-const before=JSON.stringify(data); exporter(data); assert.equal(JSON.stringify(data),before);
-const bytes=capture.lire(), reloaded=XLSX.read(bytes,{type:'array'});
-assert.equal(capture.nom(),'HISABPRO_LIASSE_2026_FINAL.xlsx');
-const zip=XLSX.CFB.read(new Uint8Array(bytes),{type:'array'});
-assert.equal(Boolean(XLSX.CFB.find(zip,'/xl/media/hisabpro-logo.png')),Boolean(data.societe.logo_url));
-assert.equal(reloaded.SheetNames[0]==='Logo société',Boolean(data.societe.logo_url));
-assert.ok(reloaded.SheetNames.includes('Bilan Actif')); assert.ok(reloaded.SheetNames.includes('Bilan Passif'));
-const cpc=XLSX.utils.sheet_to_json(reloaded.Sheets['CPC'],{header:1});
-assert.deepEqual(cpc[1],['XV','Résultat',-3000,0]);
-const rows=XLSX.utils.sheet_to_json(reloaded.Sheets.ETIC,{header:1});
-codes.forEach(c=>assert.ok(rows.some(r=>r[0]===c)));
-assert.ok(rows.some(r=>r[0]==='ancien-code')); assert.ok(rows.some(r=>r[1]==='Justificatif'));
-const synthese=XLSX.utils.sheet_to_json(reloaded.Sheets.Synthese,{header:1});
-assert.ok(synthese.some(r=>r[0]==='Empreinte SHA-256' && r[1]==='ancienne-empreinte'));
-assert.ok(synthese.some(r=>r[0]==='Repérage des tableaux' && r[1]===NOTE_REPERES));
-console.log('OK repères Excel réel, montants et archive inchangés');
-'''
     from test_logo_societe import image_data
-    script = script.replace('__SOCIETE__', json.dumps({'raison_sociale': 'Société fictive', 'logo_url': image_data() if avec_logo else None}))
-    script = script.replace('__CODES__', json.dumps([s['code'] for s in CATALOGUE_ETIC]))
-    result = subprocess.run(['node', '-e', script], cwd=ROOT, capture_output=True,
-                            text=True, encoding='utf-8', timeout=30)
-    assert result.returncode == 0, result.stderr
-    assert 'OK repères' in result.stdout
+    codes = [s['code'] for s in CATALOGUE_ETIC][::-1] + ['ancien-code']
+    data = {'societe': {'raison_sociale': 'Société fictive', 'logo_url': image_data() if avec_logo else None}, 'exercice': 2026,
+            'statut': 'finalisee', 'archive': {'version': 1, 'empreinte_sha256': 'ancienne-empreinte'},
+            'etic': {'sections': [{'code': c, 'titre': 'Tableau conservé', 'contenu': {'texte': 'Justificatif'}} for c in codes]},
+            'etats': {'cpc': {'lignes': [{'code': 'XV', 'libelle': 'Résultat', 'montant': -3000, 'n1': 0}]}}}
+    before = deepcopy(data)
+    w = ouvrir(data)
+    assert data == before
+    assert (w.sheetnames[0] == 'Logo société') is avec_logo
+    assert not avec_logo or len(w['Logo société']._images) == 1
+    assert {'Bilan Actif', 'Bilan Passif'} <= set(w.sheetnames)
+    assert ['XV', 'Résultat', -3000, 0] in rangees(w, 'CPC')
+    assert {r[0] for r in rangees(w, 'ETIC')} >= set(codes)
+    for code in codes:
+        assert ['Texte', 'Justificatif'] in [r[:2] for r in rangees(w, f'ETIC {code}')]
+    synthese = [r[:2] for r in rangees(w, 'Synthese')]
+    assert ['Empreinte SHA-256', 'ancienne-empreinte'] in synthese and ['Repérage des tableaux', NOTE_REPERES] in synthese

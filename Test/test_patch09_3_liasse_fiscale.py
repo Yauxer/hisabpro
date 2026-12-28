@@ -97,7 +97,7 @@ def test_routes_liasse_presentes():
 
 def test_frontend_export_excel_pdf_et_edi_non_simule():
     page = (ROOT / "src" / "pages" / "LiasseFiscale.jsx").read_text(encoding="utf-8")
-    assert "XLSX.writeFile" in page
+    assert "telechargerLiasseExcel" in page and "XLSX" not in page  # classeur produit par le serveur (lot 997)
     assert "telechargerLiassePDF" in page
     assert "EDI SIMPL-IS" in page
     assert "disabled title=" in page
@@ -122,9 +122,14 @@ def test_liasse_finalisee_est_relue_depuis_archive_immutable():
 
 
 def test_export_excel_embarque_le_contenu_detaille_etic():
-    page = (ROOT / "src" / "pages" / "LiasseFiscale.jsx").read_text(encoding="utf-8")
-    assert "const eticRows" in page
-    assert "auto.colonnes" in page
-    assert "auto.lignes" in page
-    assert "contenu.lignes" in page
-    assert "Néant pour l’exercice" in page
+    from liasse_excel_support import ouvrir, rangees
+    data = _dummy_liasse()
+    data["etic"]["sections"] = [
+        {"code": "C4", "titre": "Devises", "automatique": {"colonnes": ["rubrique", "montant"], "lignes": [{"rubrique": "Fictive", "montant": 12.5}]},
+         "contenu": {"lignes": [{"devise": "EUR", "achats": 0}]}},
+        {"code": "A2", "titre": "Dérogations", "contenu": {"neant": True}}]
+    w = ouvrir(data)
+    rows = [r[:2] for r in rangees(w, "ETIC C4")]
+    assert ["Rubrique", "Montant"] in rows and ["Fictive", 12.5] in rows and ["Devise", "Achats"] in rows and ["EUR", 0] in rows
+    assert ["Complément", "Néant pour l’exercice"] in [r[:2] for r in rangees(w, "ETIC A2")]
+

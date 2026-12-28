@@ -12,6 +12,7 @@ from services import liasse_service as liasse
 from services.liasse_pdf import generer_liasse_pdf
 from services.liasse_tableaux_service import POSTES_CPC, passage_fiscal, postes_cpc, tableaux_immobilisations
 from test_liasse_bilan985 import COMPTES, PLAN, balance
+from liasse_excel_support import ouvrir, rangees
 from test_patch09_3_liasse_fiscale import _dummy_liasse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,20 +185,8 @@ def test_996_pdf_nouveau_et_ancien():
     assert 'Passage du résultat comptable au résultat fiscal' in ancien
 
 
-@pytest.mark.skipif(not shutil.which('node'), reason='Node absent')
 def test_996_excel():
-    script = r'''
-const fs=require('fs'), XLSX=require('xlsx');
-const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
-const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
-const c=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+';return exporterExcel;')(XLSX,'note',c.telecharger)(JSON.parse(fs.readFileSync(0,'utf8')));
-const w=XLSX.read(c.lire(),{type:'array'});
-console.log(JSON.stringify(Object.fromEntries(w.SheetNames.map(n=>[n,XLSX.utils.sheet_to_json(w.Sheets[n],{header:1,defval:null})]))));
-'''
-    r = subprocess.run(['node', '-e', script], cwd=ROOT, capture_output=True, text=True, encoding='utf-8', timeout=60, input=json.dumps(dossier()))
-    assert r.returncode == 0, r.stderr
-    w = json.loads(r.stdout)
-    assert {'Postes CPC', 'Immobilisations', 'Amortissements', 'Provisions', 'Passage fiscal'} <= set(w)
-    assert next(l for l in w['Immobilisations'] if l[0] == 'Total général')[-1] == 2399
-    assert next(l for l in w['Passage fiscal'] if l[0] == 'Bénéfice net fiscal (A − C)')[1] == 780
+    w = ouvrir(dossier())
+    assert {'Postes CPC', 'Immobilisations', 'Amortissements', 'Provisions', 'Passage fiscal'} <= set(w.sheetnames)
+    assert next(l for l in rangees(w, 'Immobilisations') if l[0] == 'Total général')[-1] == 2399
+    assert next(l for l in rangees(w, 'Passage fiscal') if l[0] == 'Bénéfice net fiscal (A − C)')[1] == 780

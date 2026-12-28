@@ -70,7 +70,7 @@ def test_943_exports_annuels_fideles_et_finalisation_non_forcee(application, lar
         assert any(r[0] == 'CAF' and r[2] == 112709.75 for r in w['ESG'].values)
         assert any(r[0] == 'Non applicable' for r in w['Financement'].values)
 
-        etic_rows = [list(r) for r in w['ETIC'].values]
+        etic_rows = [list(r) for ws in w if ws.title.startswith('ETIC') for r in ws.values]
         keys = ['compte', 'intitule', 'total', 'plus_un_an', 'moins_un_an', 'echues',
                 'devises', 'etat_organismes_publics', 'entreprises_liees', 'effets']
         sections = {s['code']: s for s in data['etic']['sections']}

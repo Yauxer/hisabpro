@@ -11,6 +11,7 @@ import pytest
 from pypdf import PdfReader
 
 from browser_support import chromium_executable
+from liasse_excel_support import ouvrir, rangees
 from services.bilan_presentation import lignes_bilan_detaille
 from services.liasse_pdf import generer_liasse_pdf
 from services.liasse_service import calculer_bilan, empreinte_liasse
@@ -52,24 +53,22 @@ def test_oracle_pdf_detail_sans_ventilation_arbitraire():
 
 
 def test_excel_detail_et_archive_ancienne_reels():
+    data = json.loads(json.dumps(dossier_detaille())); before = deepcopy(data)
+    w = ouvrir(data); rows = rangees(w, 'Bilan Actif')
+    assert next(r for r in rows if r[0] == '232')[2:] == [2000, None, None, None]
+    assert next(r for r in rows if r[1] == 'TOTAL GÉNÉRAL ACTIF')[2:] == [45000, 300, 44700, None]
+    assert next(r for r in w['Bilan Actif'].iter_rows() if r[0].value == '232')[1].alignment.indent == 1 and data == before
+    # archive ancienne sans détail : même lecture dans le classeur et à l'écran
+    old = {'etats': {'bilan': {'actif': {'immobilise': [{'code': 'ancien', 'libelle': 'Snapshot seul', 'brut': 123, 'net': 123, 'net_n1': None}]}}}}
+    frozen = deepcopy(old)
+    assert ['ancien', 'Snapshot seul', 123, None, 123, None] in rangees(ouvrir(old), 'Bilan Actif') and old == frozen
     script = r'''
-const fs=require('fs'), assert=require('assert/strict'), XLSX=require('xlsx');
-const NOTE_REPERES=new Function(fs.readFileSync('src/utils/liassePresentation.js','utf8').replaceAll('export ','')+'; return NOTE_REPERES;')();
-const source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
+const fs=require('fs'), assert=require('assert/strict'), source=fs.readFileSync('src/pages/LiasseFiscale.jsx','utf8');
 const code=source.slice(source.indexOf('function flattenBilan(data, side)'),source.indexOf('export default function'));
-const capture=require('./Test/liasse_xlsx_capture.cjs').capturerXlsx();
-const fn=new Function('XLSX','NOTE_REPERES','telechargerXlsxAvecLogo',code+';return {exporterExcel,flattenBilan};')(XLSX,NOTE_REPERES,capture.telecharger);
-const data=JSON.parse(fs.readFileSync(0,'utf8')), before=JSON.stringify(data);fn.exporterExcel(data);
-const reloaded=XLSX.read(capture.lire(),{type:'array'});
-const rows=XLSX.utils.sheet_to_json(reloaded.Sheets['Bilan Actif'],{header:1,defval:null});
-assert.deepEqual(rows.find(r=>r[0]==='232').slice(2),[2000,null,null,null]);
-assert.deepEqual(rows.find(r=>r[1]==='TOTAL GÉNÉRAL ACTIF').slice(2),[45000,300,44700,null]);
-assert.ok(rows.find(r=>r[0]==='232')[1].startsWith('    ')); assert.equal(JSON.stringify(data),before);
-const old={etats:{bilan:{actif:{immobilise:[{code:'ancien',libelle:'Snapshot seul',brut:123,net:123,net_n1:null}]}}}};
-const frozen=JSON.stringify(old);assert.equal(fn.flattenBilan(old,'actif').find(r=>r.code==='ancien').net,123);assert.equal(JSON.stringify(old),frozen);
-console.log('OK détail Excel et ancien snapshot');
+const flattenBilan=new Function(code+';return flattenBilan;')(), old=JSON.parse(fs.readFileSync(0,'utf8')), frozen=JSON.stringify(old);
+assert.equal(flattenBilan(old,'actif').find(r=>r.code==='ancien').net,123);assert.equal(JSON.stringify(old),frozen);
 '''
-    r = subprocess.run(['node', '-e', script], cwd=ROOT, input=json.dumps(dossier_detaille()),
+    r = subprocess.run(['node', '-e', script], cwd=ROOT, input=json.dumps(old),
                        capture_output=True, text=True, encoding='utf-8', timeout=30)
     assert r.returncode == 0, r.stderr
 

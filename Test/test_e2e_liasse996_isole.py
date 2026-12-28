@@ -56,6 +56,9 @@ def test_996_liasse_tableaux(application, tmp_path, largeur):
         actif = data['etats']['bilan']['actif']['immobilise'][2]
         assert (actif['brut'], actif['amort_prov']) == (6000, 0)
         assert ligne('POSTES_CPC', 'Locations et charges locatives')['montant'] == 1200
+        controles = {c['code']: c for c in data['controles']['items']}
+        assert all(controles[c]['ok'] for c in ('TABLEAUX_BILAN', 'TABLEAUX_A_PRECISER', 'AFFECTATION_RESULTAT')), controles
+        assert api.get('/api/etats/liasse/2026/xlsx', params={'archive': True}).status_code == 404
         p = t['PASSAGE']; assert not any('Écart' in l['libelle'] for l in p['lignes'])
         # B2 (registre) et le tableau (grand livre) donnent la même valeur de fin
         b2 = next(s for s in data['etic']['sections'] if s['code'] == 'B2')['automatique']['lignes']
@@ -85,7 +88,10 @@ def test_996_liasse_tableaux(application, tmp_path, largeur):
                     page.get_by_role('button', name='Excel', exact=True).click()
                 cible = tmp_path / 'liasse.xlsx'; download.value.save_as(cible); w = load_workbook(cible, data_only=True)
                 assert next(r for r in w['Immobilisations'].values if r[0] == 'Total général')[-1] == 6000
-                assert {'Postes CPC', 'Amortissements', 'Provisions', 'Passage fiscal'} <= set(w.sheetnames)
+                assert {'Postes CPC', 'Amortissements', 'Provisions', 'Passage fiscal', 'ETIC B2', 'ETIC C2'} <= set(w.sheetnames)
+                assert download.value.suggested_filename.endswith('_LIASSE_2026_PROVISOIRE.xlsx')
+                page.get_by_role('button', name='Synthèse', exact=True).click()
+                page.get_by_text('Immobilisations, amortissements et provisions égaux au bilan', exact=True).wait_for()
                 assert erreurs == [] and serveur == []
             finally:
                 browser.close()

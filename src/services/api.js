@@ -726,6 +726,9 @@ export const etatsAPI = {
   telechargerLiassePDF(exercice, archive = false) {
     return downloadRequest(`/api/etats/liasse/${exercice}/pdf?archive=${archive ? 'true' : 'false'}`)
   },
+  telechargerLiasseExcel(exercice, archive = false) {
+    return downloadRequest(`/api/etats/liasse/${exercice}/xlsx?archive=${archive ? 'true' : 'false'}`)
+  },
 }
 
 

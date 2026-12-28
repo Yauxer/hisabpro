@@ -69,7 +69,7 @@ def test_lignes_n1_absentes_sont_nulles_et_non_zero_artificiel():
 def test_frontend_liasse_affiche_non_applicable_et_tirets_pour_n1_absent():
     page = (ROOT / "src" / "pages" / "LiasseFiscale.jsx").read_text(encoding="utf-8")
     assert "if (v === null || v === undefined || v === '') return '—'" in page
-    assert "tf.applicable === false" in page
+    assert "tableau_financement?.applicable === false" in page
     assert "motif_non_applicable" in page
     assert "Comparatif N-1 indisponible" in page
 
@@ -77,7 +77,9 @@ def test_frontend_liasse_affiche_non_applicable_et_tirets_pour_n1_absent():
 def test_exports_liasse_ne_presentent_pas_un_faux_tableau_comparatif_sans_n1():
     page = (ROOT / "src" / "pages" / "LiasseFiscale.jsx").read_text(encoding="utf-8")
     pdf = (BACK / "services" / "liasse_pdf.py").read_text(encoding="utf-8")
-    assert "if (tf.applicable === false)" in page
-    assert "['Non applicable', tf.motif_non_applicable" in page
+    excel = (BACK / "services" / "liasse_excel.py").read_text(encoding="utf-8")
+    assert "etatsAPI.telechargerLiasseExcel" in page
+    assert 'if tf.get("applicable", True) is False:' in excel
+    assert 'f.paire("Non applicable", tf.get("motif_non_applicable")' in excel
     assert 'if tf.get("applicable", True) is False:' in pdf
     assert 'tf.get("motif_non_applicable")' in pdf

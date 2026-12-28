@@ -39,7 +39,7 @@ def test_807_b14_annuel_confirmation_exports_et_archive_protegee(application,lar
   assert core(application,sid)==avant and ok(api.get('/api/fiscalite/is/2025'))['liquidation']['snapshot']==snapshot
   page.goto(application['web_url']+'/liasse-fiscale');expect(page.get_by_role('button',name='Finaliser',exact=True)).to_be_disabled();refus=api.post('/api/etats/liasse/2025/finaliser');assert refus.status_code==409
   excel=telecharger(page,'Excel',tmp_path,'liasse_b14_807.xlsx');pdf=telecharger(page,'PDF',tmp_path,'liasse_b14_807.pdf');wb=load_workbook(excel,data_only=True)
-  assert any(isinstance(v,str) and notes in v for row in wb['ETIC'].values for v in row)
+  assert any(isinstance(v,str) and notes in v for ws in wb if ws.title.startswith('ETIC') for row in ws.values for v in row)
   texte='\n'.join(p.extract_text() or '' for p in PdfReader(pdf).pages);assert 'B14-807' in texte and '21/23' in texte and 'BLOQUANT' in texte
   assert core(application,sid)==avant and ok(api.get('/api/fiscalite/is/2025'))['liquidation']['snapshot']==snapshot
   preuve['b14_807']={'section_complete':b14,'progression':fin['progression'],'dette_4456':'2400','archive_refusee':409,'journal_et_snapshot_inchanges':True}

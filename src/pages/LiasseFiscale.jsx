@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import * as XLSX from 'xlsx'
 import { useExercice } from '../data/ExerciceContext.jsx'
 import { etatsAPI, peutEcrire } from '../services/api.js'
 import { formatMAD } from '../data/donnees.js'
@@ -9,7 +8,6 @@ import ImportBalanceLiasse from '../components/ImportBalanceLiasse.jsx'
 import VentesPreparation from '../components/VentesPreparation.jsx'
 import RasTvaRegistre from '../components/RasTvaRegistre.jsx'
 import { NOTE_REPERES } from '../utils/liassePresentation.js'
-import { telechargerXlsxAvecLogo } from '../services/exportXlsxLogo.js'
 
 function montant(v) {
   if (v === null || v === undefined || v === '') return '—'
@@ -86,98 +84,8 @@ function flattenBilan(data, side) {
 function cpcVentile(data) { return (data?.etats?.cpc?.lignes || []).some(r => 'propre' in r) }
 function lignesESG(data) { return data?.etats?.esg?.detail?.lignes || data?.etats?.esg?.lignes || [] }
 
-// Tableaux détaillés du lot 996, absents des archives antérieures : même format à l'écran, en PDF et en Excel.
+// Tableaux détaillés du lot 996, absents des archives antérieures : même format à l'écran, en PDF et en Excel (générés par le serveur).
 function tableauxDe(data, onglet) { return (data?.etats?.tableaux || []).filter(t => t.onglet === onglet) }
-
-function exporterExcel(data) {
-  const wb = XLSX.utils.book_new()
-  const add = (name, rows) => {
-    const ws = XLSX.utils.aoa_to_sheet(rows)
-    ws['!cols'] = rows[0]?.map((_, i) => ({ wch: i === 1 ? 42 : 18 })) || []
-    XLSX.utils.book_append_sheet(wb, ws, name.slice(0, 31))
-  }
-  const s = data.societe || {}; const e = data.exercice_comptable || {}
-  add('Synthese', [
-    ['Liasse fiscale HisabPro', `Exercice ${data.exercice}`],
-    ['Raison sociale', s.raison_sociale || ''], ['IF', s.identifiant_fiscal || ''], ['ICE', s.ice || ''], ['RC', s.rc || ''],
-    ['Période', `${e.date_debut || ''} au ${e.date_fin || ''}`], ['Statut', data.statut],
-    ['Repérage des tableaux', NOTE_REPERES],
-    ...(data.archive ? [['Version archive', data.archive.version], ['Empreinte SHA-256', data.archive.empreinte_sha256]] : []), [],
-    ['Contrôle', 'État', 'Détail'],
-    ...(data.controles?.items || []).map(c => [c.libelle, c.ok ? 'OK' : (c.bloquant ? 'BLOQUANT' : 'ALERTE'), c.details || '']),
-  ])
-  const actif = flattenBilan(data, 'actif').filter(r => r.type !== 'titre')
-  add('Bilan Actif', [['Réf.', 'Libellé', 'Brut N', 'Amort./Prov.', 'Net N', 'Net N-1'], ...actif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.brut, r.amort_prov, r.net, r.net_n1])])
-  const passif = flattenBilan(data, 'passif').filter(r => r.type !== 'titre')
-  add('Bilan Passif', [['Réf.', 'Libellé', 'N', 'N-1'], ...passif.map(r => [r.code, `${r.type === 'detail' ? '    ' : ''}${r.libelle}`, r.montant, r.n1])])
-  const cpc = (data.etats?.cpc?.lignes || []).filter(r => r.type !== 'titre')
-  add('CPC', [...(cpcVentile(data)
-    ? [['Réf.', 'Libellé', "Propres à l'exercice", 'Exercices précédents', 'Total N', 'Total N-1'], ...cpc.map(r => [r.code, r.libelle, r.propre, r.anterieur, r.montant, r.n1])]
-    : [['Réf.', 'Libellé', 'N', 'N-1'], ...cpc.map(r => [r.code, r.libelle, r.montant, r.n1])]), ...(data.etats?.cpc?.notes || []).map(n => ['', n])])
-  add('ESG', [['Réf.', 'Libellé', 'N', 'N-1'], ...lignesESG(data).map(r => [r.code, r.libelle, r.montant, r.n1]), ...(data.etats?.esg?.detail?.notes || []).map(n => ['', n])])
-  const tf = data.etats?.tableau_financement || {}
-  if (tf.applicable === false) {
-    add('Financement', [['Tableau de financement'], ['Non applicable', tf.motif_non_applicable || 'Comparatif N-1 indisponible.']])
-  } else {
-    add('Financement', [['Masse', 'N', 'N-1', 'Emploi', 'Ressource'], ...(tf.synthese || []).map(r => [r.libelle, r.n, r.n1, r.emploi, r.ressource]), [], ['Ressources', 'Montant'], ...(tf.ressources || []).map(r => [r.libelle, r.montant]), [], ['Emplois', 'Montant'], ...(tf.emplois || []).map(r => [r.libelle, r.montant])])
-  }
-  const fiscal = data.fiscal?.situation || {}
-  add('Fiscal', [['Passage résultat comptable -> fiscal', 'Montant'], ...(data.fiscal?.passage_resultat_fiscal || []).map(r => [r.rubrique, r.montant]), [], ['IS théorique', fiscal.liquidation?.is_theorique || 0], ['CM exigible', fiscal.liquidation?.cm_exigible || 0], ['Impôt dû avant acomptes', fiscal.liquidation?.impot_du_avant_acomptes || 0], ['Solde à payer', fiscal.liquidation?.solde_a_payer || 0], ['Excédent total', fiscal.liquidation?.excedent_total || 0]])
-  const feuilles = { POSTES_CPC: 'Postes CPC', IMMOBILISATIONS: 'Immobilisations', AMORTISSEMENTS: 'Amortissements', PROVISIONS: 'Provisions', PASSAGE: 'Passage fiscal' }
-  for (const t of data.etats?.tableaux || []) {
-    const cles = t.colonnes.map(c => c.cle)
-    const lignes = t.lignes.map(r => cles.map(k => k === 'libelle' && r.type === 'ligne' ? `    ${r[k]}` : r[k] ?? null))
-    add(feuilles[t.code] || t.code, [t.colonnes.map(c => c.label), ...lignes, ...(t.notes || []).map(n => cles.map(k => k === 'libelle' ? n : null))])
-  }
-  add('Detail CPC', [['Compte', 'Intitulé', 'Nature', 'Montant'], ...(data.etats?.detail_cpc || []).map(r => [r.compte, r.intitule, r.nature, r.montant])])
-  const eticRows = [['ETIC — État des Informations Complémentaires', `Exercice ${data.exercice}`]]
-  for (const sec of data.etic?.sections || []) {
-    eticRows.push([], [sec.code, sec.titre, sec.mode, sec.complete ? 'Complet' : 'À compléter'])
-    const auto = sec.automatique || {}
-    const cols = auto.colonnes || []
-    const lignes = auto.lignes || []
-    if (cols.length && lignes.length) {
-      eticRows.push(cols)
-      for (const ligne of lignes) eticRows.push(cols.map(c => ligne?.[c] ?? ''))
-    }
-    if (auto.avertissement) eticRows.push(['Contrôle', auto.avertissement])
-    if (sec.code === 'B6' || sec.code === 'B7') {
-      const keys = ['compte', 'intitule', 'total', 'plus_un_an', 'moins_un_an', 'echues', 'devises', 'etat_organismes_publics', 'entreprises_liees', 'effets']
-      eticRows.push(['Ventilation par échéance et analyses complémentaires'],
-        ['Compte', 'Intitulé', 'Total', '+ 1 an', '- 1 an', sec.code === 'B6' ? 'Échues non recouvrées' : 'Échues non payées', 'Devises', 'État / organismes publics', 'Entreprises liées', 'Effets'])
-      for (const row of sec.ventilation || []) eticRows.push(keys.map(key => row?.[key] ?? 'À compléter'))
-      for (const erreur of sec.erreurs_ventilation || []) eticRows.push(['Contrôle de ventilation', erreur])
-      for (const ligne of lignes) {
-        if (ligne.echeance_auto_total !== undefined && ligne.echeance_auto_total !== null) {
-          eticRows.push(['Rapprochement', ligne.compte, 'Solde comptable', ligne.montant, 'Source factures', ligne.echeance_auto_total, 'Écart', ligne.echeance_auto_ecart, 'Source non qualifiée', ligne.echeance_auto_non_qualifie ?? 0])
-        }
-        for (const anomalie of ligne.echeance_auto_anomalies_sources || []) {
-          eticRows.push(['Source à vérifier', ligne.compte, anomalie.numero || anomalie.facture_id, anomalie.reste_du, (anomalie.motifs || []).join(' ')])
-        }
-        for (const source of ligne.echeance_auto_sources_hors_solde || []) {
-          eticRows.push(['Compte source absent des soldes', source.compte, source.total_source, 'À vérifier sans reclassification automatique'])
-          for (const anomalie of source.anomalies_sources || []) {
-            eticRows.push(['Source à vérifier', source.compte, anomalie.numero || anomalie.facture_id, anomalie.reste_du, (anomalie.motifs || []).join(' ')])
-          }
-        }
-      }
-    }
-    const contenu = sec.contenu || {}
-    if (contenu.neant) eticRows.push(['Complément', 'Néant pour l’exercice'])
-    if (contenu.texte) eticRows.push(['Texte', contenu.texte])
-    if (contenu.notes) eticRows.push(['Notes', contenu.notes])
-    if (Array.isArray(contenu.lignes) && contenu.lignes.length) {
-      const keys = []
-      for (const ligne of contenu.lignes) for (const key of Object.keys(ligne || {})) if (!keys.includes(key)) keys.push(key)
-      if (keys.length) {
-        eticRows.push(keys)
-        for (const ligne of contenu.lignes) eticRows.push(keys.map(k => ligne?.[k] ?? ''))
-      }
-    }
-  }
-  add('ETIC', eticRows)
-  telechargerXlsxAvecLogo(XLSX, wb, `${(s.ice || 'HISABPRO').replace(/\s/g, '')}_LIASSE_${data.exercice}_${data.archive ? 'FINAL' : 'PROVISOIRE'}.xlsx`, s)
-}
 
 export default function LiasseFiscale() {
   const { annee } = useExercice(); const navigate = useNavigate()
@@ -192,10 +100,10 @@ export default function LiasseFiscale() {
   useEffect(() => { charger() }, [annee])
   useEffect(() => { setAnneeRegistre(null) }, [annee])
 
-  async function pdf() {
+  async function exporter(telecharger) {
     setBusy(true); setMessage('')
     try {
-      const f = await etatsAPI.telechargerLiassePDF(annee, Boolean(data?.archive))
+      const f = await telecharger(annee, Boolean(data?.archive))
       if (!f) return
       const url = URL.createObjectURL(f.blob); const a = document.createElement('a'); a.href = url; a.download = f.filename; a.click(); URL.revokeObjectURL(url)
     } catch (e) { setMessage(e.message) } finally { setBusy(false) }
@@ -224,8 +132,8 @@ export default function LiasseFiscale() {
       <div className={styles.topbar}>
         <div><div className={styles.titleLine}><h1>Liasse fiscale</h1>{data && <Badge statut={data.statut} />}</div><p>Dossier de contrôle · Modèle normal · Exercice {annee}</p></div>
         <div className={styles.actionsTop}>
-          <button className={styles.btnSec} disabled={!data || busy} onClick={() => exporterExcel(data)}><i className="ti ti-file-spreadsheet" /> Excel</button>
-          <button className={styles.btnSec} disabled={!data || busy} onClick={pdf}><i className="ti ti-file-type-pdf" /> PDF</button>
+          <button className={styles.btnSec} disabled={!data || busy} onClick={() => exporter(etatsAPI.telechargerLiasseExcel)}><i className="ti ti-file-spreadsheet" /> Excel</button>
+          <button className={styles.btnSec} disabled={!data || busy} onClick={() => exporter(etatsAPI.telechargerLiassePDF)}><i className="ti ti-file-type-pdf" /> PDF</button>
           {!data?.archive && peutEcrire() && <button className={styles.btnPrim} disabled={!data?.controles?.pret_a_finaliser || busy} onClick={finaliser}><i className="ti ti-lock-check" /> Finaliser</button>}
           <button className={styles.btnDisabled} disabled title="Activation après validation du format EDI/XML SIMPL-IS courant"><i className="ti ti-cloud-upload" /> EDI SIMPL-IS</button>
         </div>
