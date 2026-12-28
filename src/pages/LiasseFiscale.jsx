@@ -6,6 +6,7 @@ import { formatMAD } from '../data/donnees.js'
 import styles from './LiasseFiscale.module.css'
 import ImportBalanceLiasse from '../components/ImportBalanceLiasse.jsx'
 import VentesPreparation from '../components/VentesPreparation.jsx'
+import LiasseContrats from '../components/LiasseContrats.jsx'
 import RasTvaRegistre from '../components/RasTvaRegistre.jsx'
 import { NOTE_REPERES } from '../utils/liassePresentation.js'
 
@@ -84,7 +85,7 @@ function flattenBilan(data, side) {
 function cpcVentile(data) { return (data?.etats?.cpc?.lignes || []).some(r => 'propre' in r) }
 function lignesESG(data) { return data?.etats?.esg?.detail?.lignes || data?.etats?.esg?.lignes || [] }
 
-// Tableaux détaillés des lots 996 et 998, absents des archives antérieures : même format à l'écran, en PDF et en Excel (générés par le serveur).
+// Tableaux détaillés des lots 996 à 999, absents des archives antérieures : même format à l'écran, en PDF et en Excel (générés par le serveur).
 function tableauxDe(data, onglet) { return (data?.etats?.tableaux || []).filter(t => t.onglet === onglet) }
 
 export default function LiasseFiscale() {
@@ -117,7 +118,7 @@ export default function LiasseFiscale() {
   }
 
   const tabs = [
-    ['SYNTHESE', 'Synthèse'], ['BILAN', 'Bilan'], ['CPC', 'CPC'], ...(tableauxDe(data, 'POSTES').length ? [['POSTES', 'Postes du CPC'], ['IMMO', 'Immobilisations']] : []), ...(tableauxDe(data, 'STOCKS').length ? [['STOCKS', 'Stocks']] : []), ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
+    ['SYNTHESE', 'Synthèse'], ['BILAN', 'Bilan'], ['CPC', 'CPC'], ...(tableauxDe(data, 'POSTES').length ? [['POSTES', 'Postes du CPC'], ['IMMO', 'Immobilisations']] : []), ...(tableauxDe(data, 'STOCKS').length ? [['STOCKS', 'Stocks']] : []), ...(tableauxDe(data, 'CONTRATS').length ? [['CONTRATS', 'Locations et emprunts']] : []), ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
   ]
   const actif = useMemo(() => flattenBilan(data, 'actif'), [data]); const passif = useMemo(() => flattenBilan(data, 'passif'), [data])
   const fiscal = data?.fiscal?.situation || {}
@@ -194,7 +195,9 @@ export default function LiasseFiscale() {
 
           {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>Compte de Produits et Charges</h2></div>{data.etats?.cpc?.notes?.map(n => <div key={n} className={styles.info}>{n}</div>)}<TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},...(cpcVentile(data) ? [{key:'propre',label:'Propres à l’exercice',num:true},{key:'anterieur',label:'Exercices précédents',num:true}] : []),{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
 
-          {['POSTES', 'IMMO', 'STOCKS'].includes(tab) && <div className={styles.grid2}>
+          {tab === 'CONTRATS' && <LiasseContrats key={annee} exercice={annee} onSaved={async titre => { await charger(); setMessage(`Enregistré : ${titre}.`) }} />}
+
+          {['POSTES', 'IMMO', 'STOCKS', 'CONTRATS'].includes(tab) && <div className={styles.grid2}>
             {tableauxDe(data, tab).map(t => <TableauDetail key={t.code} tableau={t} />)}
           </div>}
 

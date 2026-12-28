@@ -39965,3 +39965,39 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Tableaux 19 (locations) et 18 (intérêts des emprunts), sur accord de l'utilisateur
 
 <!-- CODEX_STEP {"id": "LF-998", "objectif": "Tableaux absents de la liasse : sources, puis développement après accord", "fichiers": ["hisabpro-backend/services/liasse_annexes_service.py"], "fait": "État de dotations aux amortissements et état détaillé des stocks : écran, PDF, Excel, contrôles en alerte, documentation", "tests": "Exécutés ici : calculs et voisins 570 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002) ; bases isolées 23 réussis, 807 en 1440 échoué une fois sous charge (page encore en chargement) puis réussi seul ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres, test_patch03 et 05a sans test collecté", "limites": "Imprimé officiel DGI non obtenu ; réévaluation, biens immeubles/meubles, pièces détachées, carburants à compléter ; export XML bloqué", "zip": "HisabPro_998_Amortissements_Stocks.zip", "prochaine": "Tableaux 19 (locations) et 18 (intérêts des emprunts), sur accord de l'utilisateur", "statut": "termine", "date_utc": "2026-12-28T22:14:46+00:00"} -->
+
+## Journal actif — LF-999 — en_cours — 2026-12-28T23:45:05+00:00
+
+- Objectif : Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel
+- Fichiers : docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Analyse des saisies extra-comptables existantes
+
+<!-- CODEX_STEP {"id": "LF-999", "objectif": "Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel", "fichiers": ["docs/audit/SOURCES_LIASSE_TABLEAUX_ABSENTS_20261228_998.md"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Analyse des saisies extra-comptables existantes", "statut": "en_cours", "date_utc": "2026-12-28T23:45:05+00:00"} -->
+
+## Journal actif — LF-999 — en_cours — 2026-12-28T23:49:13+00:00
+
+- Objectif : Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel
+- Fichiers : hisabpro-backend/141_liasse_locations_emprunts.sql, hisabpro-backend/services/liasse_contrats_service.py, src/components/LiasseContrats.jsx
+- Accompli / point exact : Migration 141, service liasse_contrats_service, routes, écran LiasseContrats, PDF et Excel écrits
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Tests unitaires et isolés, rendu, docs, ZIP, envoi
+
+<!-- CODEX_STEP {"id": "LF-999", "objectif": "Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel", "fichiers": ["hisabpro-backend/141_liasse_locations_emprunts.sql", "hisabpro-backend/services/liasse_contrats_service.py", "src/components/LiasseContrats.jsx"], "fait": "Migration 141, service liasse_contrats_service, routes, écran LiasseContrats, PDF et Excel écrits", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Tests unitaires et isolés, rendu, docs, ZIP, envoi", "statut": "en_cours", "date_utc": "2026-12-28T23:49:13+00:00"} -->
+
+## Journal actif — LF-999 — termine — 2026-12-28T23:58:03+00:00
+
+- Objectif : Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel
+- Fichiers : hisabpro-backend/141_liasse_locations_emprunts.sql, hisabpro-backend/services/liasse_contrats_service.py, src/components/LiasseContrats.jsx
+- Accompli / point exact : Tableau des locations et état des intérêts des emprunts hors banque : migration 141, saisie, reprise N-1, verrou, écran, PDF, Excel, contrôles en alerte, documentation
+- Tests et preuves : Exécutés ici : calculs et voisins 577 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002), test_patch05a sans test collecté ; bases isolées 16 réussis ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres
+- PostgreSQL réel / navigateur / limites : Imprimé officiel DGI non obtenu ; déductibilité des intérêts non contrôlée ici ; export XML bloqué
+- ZIP : HisabPro_999_Locations_Emprunts.zip
+- Prochaine action : Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD
+
+<!-- CODEX_STEP {"id": "LF-999", "objectif": "Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel", "fichiers": ["hisabpro-backend/141_liasse_locations_emprunts.sql", "hisabpro-backend/services/liasse_contrats_service.py", "src/components/LiasseContrats.jsx"], "fait": "Tableau des locations et état des intérêts des emprunts hors banque : migration 141, saisie, reprise N-1, verrou, écran, PDF, Excel, contrôles en alerte, documentation", "tests": "Exécutés ici : calculs et voisins 577 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002), test_patch05a sans test collecté ; bases isolées 16 réussis ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres", "limites": "Imprimé officiel DGI non obtenu ; déductibilité des intérêts non contrôlée ici ; export XML bloqué", "zip": "HisabPro_999_Locations_Emprunts.zip", "prochaine": "Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD", "statut": "termine", "date_utc": "2026-12-28T23:58:03+00:00"} -->

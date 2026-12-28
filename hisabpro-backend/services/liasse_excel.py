@@ -27,7 +27,7 @@ FIN, MOYEN = Side(style="thin", color="BFBFBF"), Side(style="medium", color="595
 MONTANT = "#,##0.00"
 
 FEUILLES = {"POSTES_CPC": "Postes CPC", "IMMOBILISATIONS": "Immobilisations", "AMORTISSEMENTS": "Amortissements",
-            "DOTATIONS": "Dotations", "PROVISIONS": "Provisions", "STOCKS": "Stocks", "PASSAGE": "Passage fiscal"}
+            "DOTATIONS": "Dotations", "PROVISIONS": "Provisions", "STOCKS": "Stocks", "LOCATIONS": "Locations", "INTERETS": "Interets emprunts", "PASSAGE": "Passage fiscal"}
 # En-têtes regroupés, comme sur les imprimés habituels.
 GROUPES = {"IMMOBILISATIONS": {"acquisition": "Augmentations", "production": "Augmentations", "virement_plus": "Augmentations",
                               "cession": "Diminutions", "retrait": "Diminutions", "virement_moins": "Diminutions"},
@@ -35,9 +35,13 @@ GROUPES = {"IMMOBILISATIONS": {"acquisition": "Augmentations", "production": "Au
                           "rep_exploitation": "Reprises", "rep_financier": "Reprises", "rep_non_courant": "Reprises"},
            "DOTATIONS": {"prix": "Valeur à amortir", "reevaluee": "Valeur à amortir", "taux": "Amortissements déduits du bénéfice brut",
                          "duree": "Amortissements déduits du bénéfice brut", "dotation": "Amortissements déduits du bénéfice brut"},
+           "LOCATIONS": {k: "Propriétaire" for k in ("proprietaire", "adresse", "identifiant_fiscal", "piece_identite")},
+           "INTERETS": {"ant_principal": "Remboursements antérieurs", "ant_interets": "Remboursements antérieurs",
+                        "ex_principal": "Remboursements de l'exercice", "ex_interets": "Remboursements de l'exercice"},
            "STOCKS": {"final_brut": "Stock final", "final_prov": "Stock final", "final_net": "Stock final",
                       "initial_brut": "Stock initial", "initial_prov": "Stock initial", "initial_net": "Stock initial"}}
-COURTS = {"reevaluee": "Valeur comptable après réévaluation", "dotation": "Normaux ou accélérés de l'exercice",
+COURTS = {"proprietaire": "Nom ou raison sociale", "adresse": "Adresse", "identifiant_fiscal": "IF", "ant_principal": "Principal", "ant_interets": "Intérêts",
+          "ex_principal": "Principal", "ex_interets": "Intérêts", "reevaluee": "Valeur comptable après réévaluation", "dotation": "Normaux ou accélérés de l'exercice",
           "final_brut": "Montant brut", "final_prov": "Provision pour dépréciation", "final_net": "Montant net",
           "initial_brut": "Montant brut", "initial_prov": "Provision pour dépréciation", "initial_net": "Montant net",
           "virement_plus": "Virement", "virement_moins": "Virement", "dot_exploitation": "Exploitation", "dot_financier": "Financières",

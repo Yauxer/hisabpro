@@ -106,6 +106,7 @@ def generer_liasse_pdf(data):
     if tableaux("POSTES"): story.append(PageBreak())
     if tableaux("IMMO"): story.append(PageBreak())
     if tableaux("STOCKS"): story.append(PageBreak())
+    if tableaux("CONTRATS"): story.append(PageBreak())
     passage=[[ _p(r.get("rubrique"),styles["HPSmall"]),_f(r.get("montant"))] for r in data.get("fiscal",{}).get("passage_resultat_fiscal",[])]
     if not tableaux("FISCAL"): money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
     else: story.append(PageBreak())

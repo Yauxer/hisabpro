@@ -7,6 +7,7 @@ directement en PostgreSQL à partir des écritures validées. Le frontend conser
 le moteur de présentation Bilan/CPC/ESG/TF. L'endpoint PDF rend la structure
 affichée ; les exports réglementaires figés seront traités au Patch 09.3.
 """
+from datetime import date
 from typing import List, Optional, Dict, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -1046,6 +1047,49 @@ def liasse_exercice(
         return construire_liasse(db, current_user["societe_id"], exercice)
     except ValueError as exc:
         raise HTTPException(404, str(exc))
+
+
+class LiasseContratsIn(BaseModel):
+    neant: bool = False
+    lignes: List[Dict[str, Optional[str]]] = []
+
+
+def _liasse_contrats_installes(db):
+    from services import liasse_contrats_service as service
+    if not service.installee(db):
+        raise HTTPException(409, "Saisie indisponible : la migration 141 doit d'abord être installée.")
+    return service
+
+
+@router.get("/liasse/{exercice}/contrats")
+def liasse_contrats(exercice: int, current_user=Depends(get_current_user), db: Session = Depends(get_db)):
+    """Lot 999 : saisies des locations et des emprunts hors banque."""
+    service = _liasse_contrats_installes(db); sid = current_user["societe_id"]
+    actuel, precedent = service.lire(db, sid, exercice), service.lire(db, sid, exercice - 1)
+    return {
+        "verrouillee": db.query(models.LiasseFiscaleArchive).filter_by(societe_id=sid, exercice=exercice).first() is not None,
+        "saisies": {code: {**modele, "contenu": actuel.get(code) or {"neant": False, "lignes": []},
+                           "precedent": service.reprendre(code, precedent.get(code) or {})} for code, modele in service.SAISIES.items()},
+    }
+
+
+@router.put("/liasse/{exercice}/contrats/{code}")
+def enregistrer_liasse_contrats(exercice: int, code: str, data: LiasseContratsIn, current_user=Depends(requiert_ecriture), db: Session = Depends(get_db)):
+    service = _liasse_contrats_installes(db); sid = current_user["societe_id"]
+    if code not in service.SAISIES:
+        raise HTTPException(404, "Tableau inconnu")
+    if not 2000 <= exercice <= 2100:
+        raise HTTPException(422, "Exercice invalide")
+    if db.query(models.LiasseFiscaleArchive).filter_by(societe_id=sid, exercice=exercice).first():
+        raise HTTPException(409, "Liasse finalisée : ce tableau ne peut plus être modifié.")
+    ex = db.query(models.ExerciceComptable).filter_by(societe_id=sid, annee=exercice).first()
+    try:
+        contenu = service.valider(code, data.model_dump(), ex.date_fin if ex else date(exercice, 12, 31))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    service.enregistrer(db, sid, exercice, code, contenu, current_user.get("id"))
+    db.commit()
+    return {"message": "Tableau enregistré", "code": code, "contenu": contenu}
 
 
 @router.get("/liasse/{exercice}/archive")

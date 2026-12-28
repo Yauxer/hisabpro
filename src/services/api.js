@@ -717,6 +717,12 @@ export const etatsAPI = {
   liasse(exercice) {
     return request('GET', `/api/etats/liasse/${exercice}`)
   },
+  liasseContrats(exercice) {
+    return request('GET', `/api/etats/liasse/${exercice}/contrats`)
+  },
+  enregistrerLiasseContrats(exercice, code, data) {
+    return request('PUT', `/api/etats/liasse/${exercice}/contrats/${encodeURIComponent(code)}`, data)
+  },
   archiveLiasse(exercice) {
     return request('GET', `/api/etats/liasse/${exercice}/archive`)
   },
