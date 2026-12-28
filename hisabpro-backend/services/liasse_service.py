@@ -24,6 +24,7 @@ import models
 from services.etats_synthese_service import source_etats_synthese
 from services.fec_exercice_service import controler_fec_exercice
 from services.etic_service import construire_etic
+from services.liasse_tableaux_service import construire_tableaux
 from services.plan_comptable import libelle_compte
 from services.bilan_presentation import lignes_bilan_detaille
 
@@ -641,6 +642,7 @@ def construire_liasse(db: Session, societe_id: int, exercice: int) -> Dict[str, 
                    "detail":detailler_esg(s,src.get("flux_financement"),s1,src1.get("flux_financement"),n1_disponible)},
             "tableau_financement":tf,
             "detail_cpc":detail_cpc(s, db=db, societe_id=societe_id),
+            "tableaux":construire_tableaux(db,societe_id,exercice,s,s1,n1_disponible,fiscal),
         },
         "fiscal":{"passage_resultat_fiscal":passage,"situation":fiscal,"erreur":fiscal_error},
         "fec":fec,

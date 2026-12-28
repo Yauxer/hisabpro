@@ -85,8 +85,27 @@ def generer_liasse_pdf(data):
     for note in etat_cpc.get("notes") or []: story.append(_p(note,styles["HPSmall"]))
     story.append(PageBreak())
 
+    def tableaux(onglet):
+        # Tableaux détaillés du lot 996, absents des archives antérieures.
+        trouves=[t for t in data.get("etats",{}).get("tableaux") or [] if t["onglet"]==onglet]
+        for t in trouves:
+            nums=[c for c in t["colonnes"] if c.get("num")]; codes=len(t["colonnes"])-len(nums)-1
+            large=min(38,170/len(nums)); largeurs=[18*mm]*codes+[(246-18*codes-large*len(nums))*mm]+[large*mm]*len(nums)
+            def cellule(r,c):
+                v=r.get(c["cle"])
+                if c.get("num"): return "" if v is None else _f(v)
+                if c["cle"]=="libelle": return Paragraph(f"<b>{escape(str(v))}</b>",styles["HPSmall"]) if r["type"]!="ligne" else _p(v,styles["HPDetail"])
+                return v or ""
+            money_table(t["titre"],[c["label"] for c in t["colonnes"]],[[cellule(r,c) for c in t["colonnes"]] for r in t["lignes"]],largeurs,montants=len(nums),marge=1 if onglet=="FISCAL" else 2)
+            for note in t.get("notes") or []: story.append(_p(note,styles["HPSmall"]))
+            if t is not trouves[-1]: story.append(PageBreak())
+        return bool(trouves)
+
+    if tableaux("POSTES"): story.append(PageBreak())
+    if tableaux("IMMO"): story.append(PageBreak())
     passage=[[ _p(r.get("rubrique"),styles["HPSmall"]),_f(r.get("montant"))] for r in data.get("fiscal",{}).get("passage_resultat_fiscal",[])]
-    money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
+    if not tableaux("FISCAL"): money_table("Passage du résultat comptable au résultat fiscal",["Rubrique","Montant"],passage,[180*mm,55*mm])
+    else: story.append(PageBreak())
     fisc=data.get("fiscal",{}).get("situation",{}); liq=fisc.get("liquidation",{}) if isinstance(fisc,dict) else {}; cm=fisc.get("cotisation_minimale",{}) if isinstance(fisc,dict) else {}
     fs=[[_p("IS théorique",styles["HPSmall"]),_f(liq.get("is_theorique"))],[_p("Cotisation minimale exigible",styles["HPSmall"]),_f(liq.get("cm_exigible"))],[_p("Impôt dû avant acomptes",styles["HPSmall"]),_f(liq.get("impot_du_avant_acomptes"))],[_p("Solde à payer",styles["HPSmall"]),_f(liq.get("solde_a_payer"))],[_p("Excédent total",styles["HPSmall"]),_f(liq.get("excedent_total"))]]
     money_table("Synthèse IS / CM / liquidation",["Rubrique","Montant"],fs,[180*mm,55*mm]); story.append(PageBreak())

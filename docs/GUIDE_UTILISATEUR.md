@@ -270,6 +270,8 @@ Le dossier fiscal annuel : bilan (actif et passif), CPC, état des soldes de ges
 
 Le **CPC** sépare ce qui est propre à l'exercice de ce qui concerne les exercices précédents, selon les comptes utilisés (6118, 6148, 7118…). Le **passif** montre ses sous-postes (réserve légale, autres réserves, emprunts obligataires…), pour mémoire. L'**ESG** détaille chaque composante, puis la capacité d'autofinancement et l'autofinancement, après déduction des bénéfices distribués.
 
+Deux onglets détaillent les comptes. **Postes du CPC** décompose les achats, charges externes, ventes et autres postes, avec l'exercice précédent. **Immobilisations** suit, par rubrique, les valeurs brutes (acquisitions, cessions, mises au rebut…), les amortissements et les provisions, du début à la fin de l'exercice. L'onglet **Fiscal** donne le passage du résultat comptable au résultat fiscal ligne par ligne. Une colonne « À préciser » apparaît si une écriture ne dit pas clairement de quoi il s'agit : voyez alors avec votre comptable.
+
 La section **Contrôles de finalisation** liste ce qui empêche de finaliser : balance déséquilibrée, brouillons restants, exercice non clôturé, liquidation IS non confirmée, **caisse créditrice**, etc. Chaque contrôle indique quoi faire. Une fois tous les contrôles au vert, la liasse se finalise et s'archive. L'envoi électronique (EDI / SIMPL-IS) n'est pas encore activé : la liasse se dépose sur le portail de la DGI.
 
 ### 4.12 Clôture d'exercice

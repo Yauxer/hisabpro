@@ -42,7 +42,7 @@ function TableMontants({ headers, rows, empty = 'Aucune donnée.' }) {
       <table className={styles.table}>
         <thead><tr>{headers.map(h => <th key={h.key} className={h.num ? styles.num : ''}>{h.label}</th>)}</tr></thead>
         <tbody>{rows.map((r, i) => (
-          <tr key={i} className={r.type === 'total' ? styles.totalRow : r.type === 'titre' ? styles.titleRow : r.type === 'detail' ? styles.detailRow : ''}>
+          <tr key={i} className={r.type === 'total' ? styles.totalRow : r.type === 'titre' || r.type === 'sous_titre' ? styles.titleRow : r.type === 'detail' ? styles.detailRow : ''}>
             {headers.map(h => {
               const v = r[h.key]
               return <td key={h.key} className={h.num ? styles.num : h.key === 'libelle' && r.type === 'detail' ? styles.detailLabel : ''}>{h.num && (r.type === 'detail' || (v !== null && v !== undefined)) ? montant(v) : (v ?? '')}</td>
@@ -52,6 +52,14 @@ function TableMontants({ headers, rows, empty = 'Aucune donnée.' }) {
       </table>
     </div>
   )
+}
+
+function TableauDetail({ tableau }) {
+  return <section className={`${styles.card} ${styles.full}`}>
+    <div className={styles.cardHeader}><h2>{tableau.titre}</h2></div>
+    {tableau.notes?.map(n => <div key={n} className={styles.info}>{n}</div>)}
+    <TableMontants headers={tableau.colonnes.map(c => ({ key: c.cle, label: c.label, num: c.num }))} rows={tableau.lignes} />
+  </section>
 }
 
 function flattenBilan(data, side) {
@@ -77,6 +85,9 @@ function flattenBilan(data, side) {
 // Les archives finalisées avant le lot 995 n'ont ni ventilation du CPC ni détail de l'ESG.
 function cpcVentile(data) { return (data?.etats?.cpc?.lignes || []).some(r => 'propre' in r) }
 function lignesESG(data) { return data?.etats?.esg?.detail?.lignes || data?.etats?.esg?.lignes || [] }
+
+// Tableaux détaillés du lot 996, absents des archives antérieures : même format à l'écran, en PDF et en Excel.
+function tableauxDe(data, onglet) { return (data?.etats?.tableaux || []).filter(t => t.onglet === onglet) }
 
 function exporterExcel(data) {
   const wb = XLSX.utils.book_new()
@@ -112,6 +123,12 @@ function exporterExcel(data) {
   }
   const fiscal = data.fiscal?.situation || {}
   add('Fiscal', [['Passage résultat comptable -> fiscal', 'Montant'], ...(data.fiscal?.passage_resultat_fiscal || []).map(r => [r.rubrique, r.montant]), [], ['IS théorique', fiscal.liquidation?.is_theorique || 0], ['CM exigible', fiscal.liquidation?.cm_exigible || 0], ['Impôt dû avant acomptes', fiscal.liquidation?.impot_du_avant_acomptes || 0], ['Solde à payer', fiscal.liquidation?.solde_a_payer || 0], ['Excédent total', fiscal.liquidation?.excedent_total || 0]])
+  const feuilles = { POSTES_CPC: 'Postes CPC', IMMOBILISATIONS: 'Immobilisations', AMORTISSEMENTS: 'Amortissements', PROVISIONS: 'Provisions', PASSAGE: 'Passage fiscal' }
+  for (const t of data.etats?.tableaux || []) {
+    const cles = t.colonnes.map(c => c.cle)
+    const lignes = t.lignes.map(r => cles.map(k => k === 'libelle' && r.type === 'ligne' ? `    ${r[k]}` : r[k] ?? null))
+    add(feuilles[t.code] || t.code, [t.colonnes.map(c => c.label), ...lignes, ...(t.notes || []).map(n => cles.map(k => k === 'libelle' ? n : null))])
+  }
   add('Detail CPC', [['Compte', 'Intitulé', 'Nature', 'Montant'], ...(data.etats?.detail_cpc || []).map(r => [r.compte, r.intitule, r.nature, r.montant])])
   const eticRows = [['ETIC — État des Informations Complémentaires', `Exercice ${data.exercice}`]]
   for (const sec of data.etic?.sections || []) {
@@ -192,7 +209,7 @@ export default function LiasseFiscale() {
   }
 
   const tabs = [
-    ['SYNTHESE', 'Synthèse'], ['BILAN', 'Bilan'], ['CPC', 'CPC'], ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
+    ['SYNTHESE', 'Synthèse'], ['BILAN', 'Bilan'], ['CPC', 'CPC'], ...(tableauxDe(data, 'POSTES').length ? [['POSTES', 'Postes du CPC'], ['IMMO', 'Immobilisations']] : []), ['FISCAL', 'Fiscal'], ['ESG', 'ESG'], ['TF', 'Financement'], ['ETIC', 'ETIC'], ['VENTES', 'Préparation ventes'], ['RAS_TVA', 'Retenues TVA'],
   ]
   const actif = useMemo(() => flattenBilan(data, 'actif'), [data]); const passif = useMemo(() => flattenBilan(data, 'passif'), [data])
   const fiscal = data?.fiscal?.situation || {}
@@ -269,7 +286,12 @@ export default function LiasseFiscale() {
 
           {tab === 'CPC' && <section className={styles.card}><div className={styles.cardHeader}><h2>Compte de Produits et Charges</h2></div>{data.etats?.cpc?.notes?.map(n => <div key={n} className={styles.info}>{n}</div>)}<TableMontants headers={[{key:'code',label:'Réf.'},{key:'libelle',label:'Libellé'},...(cpcVentile(data) ? [{key:'propre',label:'Propres à l’exercice',num:true},{key:'anterieur',label:'Exercices précédents',num:true}] : []),{key:'montant',label:'N',num:true},{key:'n1',label:'N-1',num:true}]} rows={data.etats?.cpc?.lignes || []} /></section>}
 
+          {['POSTES', 'IMMO'].includes(tab) && <div className={styles.grid2}>
+            {tableauxDe(data, tab).map(t => <TableauDetail key={t.code} tableau={t} />)}
+          </div>}
+
           {tab === 'FISCAL' && <div className={styles.grid2}>
+            {tableauxDe(data, 'FISCAL').map(t => <TableauDetail key={t.code} tableau={t} />)}
             <section className={styles.card}><div className={styles.cardHeader}><h2>Passage résultat comptable → fiscal</h2></div><TableMontants headers={[{key:'rubrique',label:'Rubrique'},{key:'montant',label:'Montant',num:true}]} rows={data.fiscal?.passage_resultat_fiscal || []} /></section>
             <section className={styles.card}><div className={styles.cardHeader}><h2>IS / CM / liquidation</h2></div><div className={`${styles.kpis} ${styles.vertical}`}>
               <div><span>IS théorique</span><strong>{montant(fiscal.liquidation?.is_theorique)} MAD</strong></div>

@@ -39833,3 +39833,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne, apres accord
 
 <!-- CODEX_STEP {"id": "LF-995", "objectif": "Liasse : CPC en deux colonnes (exercice / exercices précédents), passif détaillé, ESG et CAF détaillés", "fichiers": ["hisabpro-backend/services/liasse_service.py", "hisabpro-backend/services/liasse_pdf.py", "src/pages/LiasseFiscale.jsx"], "fait": "CPC 2 colonnes, passif, ESG, CAF, autofinancement (ecran, PDF, Excel) ; 61981/71981 dans la CAF ; XIII/XIV/XV", "tests": "unitaires et voisins OK (reste echec ancien XLSX.writeFile) ; isoles 372 OK + 1 echec test_689_zip_reel_retarde (delai networkidle), identique sur d2ab3d0 ; navigateur 995 : 2 OK ; build OK", "limites": "Archives finalisees inchangees ; capital appele/verse non distingue ; restauration non relancee ; recette navigateur utilisateur a faire", "zip": "HisabPro_995_Liasse_Detaillee.zip", "prochaine": "Postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne, apres accord", "statut": "termine", "date_utc": "2026-12-28T12:29:00+00:00"} -->
+
+## Journal actif — LF-996 — en_cours — 2026-12-28T13:39:04+00:00
+
+- Objectif : Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK
+- Fichiers : hisabpro-backend/services/liasse_service.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire etic_service, liasse_service.detail_cpc et passage fiscal, titres du modele
+
+<!-- CODEX_STEP {"id": "LF-996", "objectif": "Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK", "fichiers": ["hisabpro-backend/services/liasse_service.py", "src/pages/LiasseFiscale.jsx"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire etic_service, liasse_service.detail_cpc et passage fiscal, titres du modele", "statut": "en_cours", "date_utc": "2026-12-28T13:39:04+00:00"} -->
+
+## Journal actif — LF-996 — en_cours — 2026-12-28T13:42:52+00:00
+
+- Objectif : Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK
+- Fichiers : hisabpro-backend/services/liasse_service.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : services/liasse_tableaux_service.py cree et branche (liasse_service, liasse_pdf, LiasseFiscale.jsx)
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Ecrire test_liasse_tableaux996.py et test e2e, puis suites liasse/etic
+
+<!-- CODEX_STEP {"id": "LF-996", "objectif": "Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK", "fichiers": ["hisabpro-backend/services/liasse_service.py", "src/pages/LiasseFiscale.jsx"], "fait": "services/liasse_tableaux_service.py cree et branche (liasse_service, liasse_pdf, LiasseFiscale.jsx)", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Ecrire test_liasse_tableaux996.py et test e2e, puis suites liasse/etic", "statut": "en_cours", "date_utc": "2026-12-28T13:42:52+00:00"} -->
+
+## Journal actif — LF-996 — en_cours — 2026-12-28T13:46:00+00:00
+
+- Objectif : Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK
+- Fichiers : hisabpro-backend/services/liasse_service.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Tests 996 et docs ecrits
+- Tests et preuves : 996+995 unitaires 21 OK ; voisins 128 OK, 1 echec ancien XLSX.writeFile ; isoles en cours (b1,b2,b3)
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lancer test_e2e_liasse996_isole, controle visuel, ZIP HisabPro_996, commit, push
+
+<!-- CODEX_STEP {"id": "LF-996", "objectif": "Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK", "fichiers": ["hisabpro-backend/services/liasse_service.py", "src/pages/LiasseFiscale.jsx"], "fait": "Tests 996 et docs ecrits", "tests": "996+995 unitaires 21 OK ; voisins 128 OK, 1 echec ancien XLSX.writeFile ; isoles en cours (b1,b2,b3)", "limites": "À préciser.", "zip": null, "prochaine": "Lancer test_e2e_liasse996_isole, controle visuel, ZIP HisabPro_996, commit, push", "statut": "en_cours", "date_utc": "2026-12-28T13:46:00+00:00"} -->
+
+## Journal actif — LF-996 — termine — 2026-12-28T14:12:38+00:00
+
+- Objectif : Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK
+- Fichiers : hisabpro-backend/services/liasse_service.py, src/pages/LiasseFiscale.jsx
+- Accompli / point exact : Postes du CPC, immobilisations, amortissements, provisions, passage fiscal ligne a ligne (ecran, PDF, Excel)
+- Tests et preuves : 996 : 12 calculs + 2 navigateur OK ; voisins 128 OK + 1 echec ancien XLSX.writeFile ; isoles 18 OK dont relances de test_589 et etats803[1440] apres echecs de ressources ; build OK
+- PostgreSQL réel / navigateur / limites : Archives finalisees inchangees ; suites balances et restauration non relancees (code non touche) ; validation comptable a faire
+- ZIP : HisabPro_996_Liasse_Tableaux.zip
+- Prochaine action : Etape 4 : export Excel presente comme le modele ; etape 5 : controles de rapprochement, apres accord
+
+<!-- CODEX_STEP {"id": "LF-996", "objectif": "Liasse : detail des postes du CPC, immobilisations/amortissements/provisions par rubrique, passage fiscal ligne a ligne ; commit+push si tests OK", "fichiers": ["hisabpro-backend/services/liasse_service.py", "src/pages/LiasseFiscale.jsx"], "fait": "Postes du CPC, immobilisations, amortissements, provisions, passage fiscal ligne a ligne (ecran, PDF, Excel)", "tests": "996 : 12 calculs + 2 navigateur OK ; voisins 128 OK + 1 echec ancien XLSX.writeFile ; isoles 18 OK dont relances de test_589 et etats803[1440] apres echecs de ressources ; build OK", "limites": "Archives finalisees inchangees ; suites balances et restauration non relancees (code non touche) ; validation comptable a faire", "zip": "HisabPro_996_Liasse_Tableaux.zip", "prochaine": "Etape 4 : export Excel presente comme le modele ; etape 5 : controles de rapprochement, apres accord", "statut": "termine", "date_utc": "2026-12-28T14:12:38+00:00"} -->
