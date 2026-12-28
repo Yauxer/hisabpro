@@ -39569,3 +39569,39 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Apres accord : salaires horaires et journaliers, temps partiel, puis indemnites de fin de contrat
 
 <!-- CODEX_STEP {"id": "RH-989", "objectif": "Étape 5 : candidatures, organigramme, photo du salarié", "fichiers": ["137 SQL, services/routeurs personnel, Personnel.jsx, composants"], "fait": "Photo du salarie, organigramme par responsable direct, candidatures avec CV chiffres, embauche en un clic, suppression reelle ; migration 137 ; guides", "tests": "989 : 5 isoles et 2 E2E OK ; 408 unitaires OK ; regressions isolees 877 881 885 957 986 987 988 OK ; E2E 873 879 881 883 887 969 986 987 988 OK ; build OK", "limites": "Coffre RH a configurer pour les CV ; demarches CNDP a la charge de l'employeur ; photos non chiffrees ; migration 137 non appliquee sur la base locale ; autres suites paie et restauration non relancees", "zip": "C:\\Users\\Y_N_e\\hisabpro - GPT - Claude check\\HisabPro_989_Candidatures_Organigramme_Photo.zip", "prochaine": "Apres accord : salaires horaires et journaliers, temps partiel, puis indemnites de fin de contrat", "statut": "termine", "date_utc": "2026-12-27T23:32:59+00:00"} -->
+
+## Journal actif — RH-990 — en_cours — 2026-12-28T00:20:16+00:00
+
+- Objectif : Paie des salariés à l'heure, à la journée et à temps partiel
+- Fichiers : 138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire la chaîne de calcul, vérifier les textes officiels, concevoir
+
+<!-- CODEX_STEP {"id": "RH-990", "objectif": "Paie des salariés à l'heure, à la journée et à temps partiel", "fichiers": ["138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire la chaîne de calcul, vérifier les textes officiels, concevoir", "statut": "en_cours", "date_utc": "2026-12-28T00:20:16+00:00"} -->
+
+## Journal actif — RH-990 — en_cours — 2026-12-28T00:31:45+00:00
+
+- Objectif : Paie des salariés à l'heure, à la journée et à temps partiel
+- Fichiers : 138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans
+- Accompli / point exact : 138, moteur, services, écrans et tests 990 écrits ; paie à l'heure/journée/temps partiel
+- Tests et preuves : 59 unitaires, 3 isolés 990, 5 isolés 988, 2 E2E 990 : OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Régressions (/tmp/g1..g3.txt), docs, guide Word, ZIP, commit
+
+<!-- CODEX_STEP {"id": "RH-990", "objectif": "Paie des salariés à l'heure, à la journée et à temps partiel", "fichiers": ["138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans"], "fait": "138, moteur, services, écrans et tests 990 écrits ; paie à l'heure/journée/temps partiel", "tests": "59 unitaires, 3 isolés 990, 5 isolés 988, 2 E2E 990 : OK", "limites": "À préciser.", "zip": null, "prochaine": "Régressions (/tmp/g1..g3.txt), docs, guide Word, ZIP, commit", "statut": "en_cours", "date_utc": "2026-12-28T00:31:45+00:00"} -->
+
+## Journal actif — RH-990 — termine — 2026-12-28T00:49:36+00:00
+
+- Objectif : Paie des salariés à l'heure, à la journée et à temps partiel
+- Fichiers : 138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans
+- Accompli / point exact : Salaire à l'heure, à la journée, temps partiel ; migration 138 ; guides
+- Tests et preuves : 608 unitaires ; isolés 990 (3), 893/899/909/921/968/974/877/881/988 (93 avec 988), 986/987/989 (21) ; E2E 990 (2), 893/968/971/976/986/987/988/989 (16) ; build Vite : OK
+- PostgreSQL réel / navigateur / limites : Tâche/pièce, quinzaine, retenue 30 % non permanent, SMIG/SMAG non traités ; suites de restauration non relancées ; base réelle non touchée
+- ZIP : HisabPro_990_Salaire_Horaire_Journalier_Temps_Partiel.zip
+- Prochaine action : Sur accord : indemnités de fin de contrat
+
+<!-- CODEX_STEP {"id": "RH-990", "objectif": "Paie des salariés à l'heure, à la journée et à temps partiel", "fichiers": ["138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans"], "fait": "Salaire à l'heure, à la journée, temps partiel ; migration 138 ; guides", "tests": "608 unitaires ; isolés 990 (3), 893/899/909/921/968/974/877/881/988 (93 avec 988), 986/987/989 (21) ; E2E 990 (2), 893/968/971/976/986/987/988/989 (16) ; build Vite : OK", "limites": "Tâche/pièce, quinzaine, retenue 30 % non permanent, SMIG/SMAG non traités ; suites de restauration non relancées ; base réelle non touchée", "zip": "HisabPro_990_Salaire_Horaire_Journalier_Temps_Partiel.zip", "prochaine": "Sur accord : indemnités de fin de contrat", "statut": "termine", "date_utc": "2026-12-28T00:49:36+00:00"} -->

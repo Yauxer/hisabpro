@@ -27,7 +27,7 @@ PAIE968_LECTURE=re.compile(r'/api/employes/personnel/paie/(?:bulletins(?:/apercu
 PAIE968_MUTATION=re.compile(r'/api/employes/personnel/paie/(?:bulletins(?:/[1-9][0-9]*/annuler)?|avances(?:/[1-9][0-9]*/annuler)?|calculer-mois)/?\Z')
 DOCUMENTS986=re.compile(r'/api/employes/personnel/[1-9][0-9]*/documents(?:/[a-z_]+)?/?\Z')
 ABSENCES987=re.compile(r'/api/employes/personnel/absences(?:/soldes|/[1-9][0-9]*/(?:approuver|refuser|annuler))?/?\Z')
-POINTAGE988=re.compile(r'/api/employes/personnel/pointage(?:/reglages|/[1-9][0-9]*(?:/(?:approuver|annuler))?)?/?\Z')
+POINTAGE988=re.compile(r'/api/employes/personnel/pointage(?:/reglages|/durees|/[1-9][0-9]*(?:/(?:approuver|annuler))?)?/?\Z')
 CANDIDATURES989=re.compile(r'/api/employes/personnel/(?:organigramme|candidatures(?:/[1-9][0-9]*(?:/(?:supprimer|embaucher|pieces(?:/[1-9][0-9]*(?:/supprimer)?)?))?)?|[1-9][0-9]*/photo(?:/supprimer)?)/?\Z')
 
 def exiger_chemin_personnel(role,request):

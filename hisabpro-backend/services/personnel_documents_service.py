@@ -24,6 +24,7 @@ from sqlalchemy import text
 
 import models
 from services import personnel_workflow_service as w
+from services.paie_presence_moteur import nombre
 from services.personnel_workflow_schemas import Base
 
 TypeDocument = Literal['attestation_travail', 'attestation_salaire', 'attestation_anciennete',
@@ -35,6 +36,7 @@ LIBELLES = {'civilite': 'civilité', 'cin': 'CIN', 'poste': 'poste', 'date_embau
             'remuneration': 'rémunération approuvée', 'date_naissance': 'date de naissance', 'adresse': 'adresse', 'sortie': 'sortie approuvée'}
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
 A_COMPLETER = '[À COMPLÉTER'
+SEMAINE = ('lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche')
 PERIODICITE = {'mensuelle': 'mensuel', 'journaliere': 'journalier', 'horaire': 'horaire'}
 
 
@@ -106,6 +108,9 @@ def _situation(db, user, eid):
             p = w.projection(db, d, ctx, futur)
     v = {**{k: p[k] for k in ('nom', 'poste', 'matricule', 'date_embauche', 'numero_cnss', 'contrat', 'remuneration')}, **p['fiche'],
          'sortie': d['date_sortie_approuvee'], 'statut': d['statut'], 'remuneration_autorisee': not p['remuneration_masquee']}
+    from services import personnel_pointage_service as pointage
+    if v['contrat'] and pointage.installee(db):
+        v['duree'] = pointage.duree_au(db, user['societe_id'], eid, max(au, v['contrat']['date_debut']).replace(day=1))
     if v['contrat'] and v['date_embauche'] is None:
         v['date_embauche'] = v['contrat']['date_debut']
     return ctx, d, v
@@ -160,7 +165,9 @@ def articles_contrat(v):
             else "au plus trois mois pour un cadre, un mois et demi pour un employé, quinze jours pour un ouvrier, renouvelable une fois") + ' (article 14)].'),
         ('Fonctions et lieu de travail', f"Le salarié exerce les fonctions de {v['poste']}" + (f", au sein du service {v['service']}" if v.get('service') else '')
          + f", à {A_COMPLETER} : lieu de travail]."),
-        ('Durée du travail', "La durée normale de travail est de 44 heures par semaine, conformément à l'article 184 du Code du travail."),
+        ('Durée du travail', f"La durée de travail du salarié est de {nombre(v['duree']['heures_semaine']).replace('.', ',')} heures par semaine, réparties sur les jours suivants : "
+         f"{', '.join(SEMAINE[j - 1] for j in v['duree']['jours'])}." if v.get('duree') else
+         "La durée normale de travail est de 44 heures par semaine, conformément à l'article 184 du Code du travail."),
         ('Rémunération', f"Le salarié perçoit un salaire brut {PERIODICITE.get(r['periodicite'], r['periodicite'])} de {mad(r['montant'])}, dont sont déduites les cotisations salariales et l'impôt sur le revenu."),
         ('Congés payés', "Le salarié bénéficie du congé annuel payé dans les conditions prévues par le Code du travail (articles 231 et suivants)."),
         ('Protection sociale', "L'employeur déclare le salarié à la Caisse nationale de sécurité sociale."),

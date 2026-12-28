@@ -32,6 +32,11 @@ def regler(data: service.Reglage, user=Depends(requiert_personnel_ecriture), db:
     return service.regler(db, user, data)
 
 
+@router.post('/durees', status_code=201)
+def regler_duree(data: service.Duree, user=Depends(requiert_personnel_ecriture), db: Session = Depends(get_db)):
+    return service.regler_duree(db, user, data)
+
+
 @router.get('/{employe_id}')
 def lire(employe_id: int = Path(gt=0), periode: date = Depends(mois), user=Depends(get_current_user), db: Session = Depends(get_db)):
     return service.lire(db, user, employe_id, periode)

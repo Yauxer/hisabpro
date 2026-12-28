@@ -12,7 +12,8 @@ Rien n'est recalculé ici ; seules les déclarations que l'utilisateur saisissai
 - personnes à charge reprises de la fiche du salarié ;
 - entrée, sortie et absences non payées : base payée au 26e (lot 987, voir paie_presence_moteur) ;
 - heures supplémentaires approuvées et prime d'ancienneté : ajoutées à la base et soumises comme elle
-  (lot 988, voir paie_temps_moteur).
+  (lot 988, voir paie_temps_moteur) ;
+- salaire à l'heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés (lot 990).
 Un salarié incomplet est écarté avec la raison ; les autres continuent.
 """
 from calendar import monthrange
@@ -124,6 +125,8 @@ def calculer_mois(db, user, data):
         lignes_brut = {x['employe_id']: x for x in gross['contenu']['employes']}
         for eid, x in lignes_brut.items():
             rapport[eid]['jours_payes'] = x['presence']['jours_payes']
+            if 'lignes' in x['presence']:
+                rapport[eid]['temps_paye'] = x['presence']['lignes']
             rapport[eid]['elements'] = [{'libelle': g['libelle'], 'montant': g['montant']} for g in x.get('elements', [])]
         # 2. Cotisations : salaire de base soumis à 100 %.
         social = social_service.simuler(db, user, SimSocial(brut_id=gross['id'], regime=regime, mode_pedagogique_confirme=True, cle_idempotence=uuid4(), motif=motif,
@@ -152,7 +155,7 @@ def calculer_mois(db, user, data):
             # 4. IR du mois.
             jours = lignes_brut[eid]['presence']
             prime = next((g['taux'] for g in lignes_brut[eid].get('elements', []) if g['code'] == 'PRIME_ANCIENNETE'), 0)
-            non_paye = (D(jours['base_mensuelle']) - D(jours['base_payee'])) * (100 + prime) / 100
+            non_paye = max(D(0), D(jours['base_mensuelle']) - D(jours['base_payee'])) * (100 + prime) / 100
             frais, taux = frais_professionnels(x['brut_imposable'], x['base_frais_professionnels'], non_paye)
             ctrl = ir_service.simuler(db, user, SimIR(preparation_id=prep['id'], employe_id=eid,
                 frais_professionnels_declares=frais, reference_frais=f'CGI 2026 art. 59-I-A : {taux} %, plafond mensuel {PLAFOND_MENSUEL} DH',
@@ -179,4 +182,4 @@ def calculer_mois(db, user, data):
             'hypotheses': {'base_soumise': '100 % du salaire de base (primes selon leur rubrique)',
                            'frais_professionnels': f'CGI 2026 art. 59-I-A, plafond mensuel {PLAFOND_MENSUEL} DH',
                            'personnes_a_charge': 'fiche du salarié', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e',
-                           'temps': "heures supplémentaires approuvées et prime d'ancienneté soumises à 100 %"}}
+                           'au_temps': "salaire à l'heure ou à la journée : pointage approuvé, jours fériés et congés payés", 'temps': "heures supplémentaires approuvées et prime d'ancienneté soumises à 100 %"}}

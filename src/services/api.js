@@ -157,6 +157,7 @@ export const personnelAPI = {
   pointage(id,periode) { return request('GET',`${PERSONNEL}/pointage/${id}?${new URLSearchParams({periode})}`) },
   enregistrerPointage(data) { return request('POST',`${PERSONNEL}/pointage`,data) },
   deciderPointage(id,action,data) { return request('POST',`${PERSONNEL}/pointage/${id}/${action}`,data) },
+  reglerDureeTravail(data) { return request('POST',`${PERSONNEL}/pointage/durees`,data) },
   reglerPointage(data) { return request('POST',`${PERSONNEL}/pointage/reglages`,data) },
   organigramme() { return request('GET',`${PERSONNEL}/organigramme`) },
   rattacher(data) { return request('POST',`${PERSONNEL}/organigramme`,data) },

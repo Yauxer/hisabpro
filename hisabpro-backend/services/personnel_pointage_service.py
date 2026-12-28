@@ -1,9 +1,12 @@
-"""Lot 988 : pointage mensuel, heures supplémentaires et réglages de la prime d'ancienneté."""
+"""Lot 988 : pointage mensuel, heures supplémentaires et réglages de la prime d'ancienneté.
+
+Lot 990 : durée du travail propre à un salarié et temps à payer des salariés à l'heure ou à la journée.
+"""
 from calendar import monthrange
 from datetime import date, time, timedelta
 from decimal import Decimal as D
 import json
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import HTTPException
 from pydantic import Field, field_validator, model_validator
@@ -43,6 +46,7 @@ class Feuille(Base):
     hs_repos_jour: D = Heures
     hs_repos_nuit: D = Heures
     heures_ferie: D = Heures
+    quantite_travail: D | None = Field(default=None, ge=0, le=744, max_digits=6, decimal_places=2)
     note: str | None = Field(default=None, max_length=500)
 
     @model_validator(mode='after')
@@ -52,7 +56,7 @@ class Feuille(Base):
         dates = [j.date for j in self.jours]
         if len(dates) != len(set(dates)) or any((d.year, d.month) != (self.periode.year, self.periode.month) for d in dates):
             raise ValueError('Chaque jour du mois ne peut être pointé qu’une fois.')
-        manuel = any(getattr(self, k) for k in moteur.HEURES)
+        manuel = any(getattr(self, k) for k in moteur.HEURES) or self.quantite_travail is not None
         if self.mode_heures == 'POINTAGE' and manuel:
             raise ValueError('Les heures calculées d’après le pointage ne se saisissent pas à la main.')
         if self.mode_heures == 'MANUEL' and manuel and not self.note:
@@ -64,6 +68,29 @@ class Feuille(Base):
 class Decision(Base):
     motif: str = Field(min_length=1, max_length=500)
     revision: int = Field(gt=0, strict=True)
+
+
+class Duree(Base):
+    """Durée du travail d'un salarié ; heures et jours vides = durée de la société."""
+    employe_id: int = Field(gt=0, strict=True)
+    a_partir_de: date
+    heures_semaine: D | None = Field(default=None, ge=1, le=60, max_digits=4, decimal_places=2)
+    jours: list[Annotated[int, Field(ge=1, le=7, strict=True)]] | None = Field(default=None, min_length=1, max_length=7)
+    motif: str = Field(min_length=1, max_length=500)
+
+    @model_validator(mode='after')
+    def coherente(self):
+        if self.a_partir_de.day != 1:
+            raise ValueError('La durée du travail commence au premier jour d’un mois.')
+        if (self.heures_semaine is None) != (self.jours is None):
+            raise ValueError('Heures par semaine et jours de travail à renseigner ensemble.')
+        if self.jours:
+            if len(set(self.jours)) != len(self.jours):
+                raise ValueError('Chaque jour de travail se choisit une seule fois.')
+            if self.heures_semaine > 24 * len(self.jours):
+                raise ValueError('Trop d’heures pour le nombre de jours choisis.')
+            self.jours = sorted(self.jours)
+        return self
 
 
 class Reglage(Base):
@@ -100,6 +127,10 @@ def installee(db):
     return bool(db.scalar(text("SELECT to_regclass('public.personnel_pointages') IS NOT NULL AND to_regclass('public.paie_reglages_temps') IS NOT NULL")))
 
 
+def durees_installees(db):
+    return bool(db.scalar(text("SELECT to_regclass('public.personnel_durees_travail') IS NOT NULL")))
+
+
 def autoriser(db, user, action=None):
     ctx = w.autoriser(db, user, action)
     if not installee(db):
@@ -116,6 +147,19 @@ def reglage_au(db, sid, periode, eid=None):
     r = db.execute(text('SELECT * FROM paie_reglages_temps WHERE societe_id=:s AND employe_id IS NOT DISTINCT FROM CAST(:e AS integer) AND a_partir_de<=:p '
                         'ORDER BY a_partir_de DESC,id DESC LIMIT 1'), {'s': sid, 'e': eid, 'p': periode}).mappings().first()
     return dict(r) if r else None
+
+
+def duree_au(db, sid, eid, periode):
+    """Durée propre au salarié pour ce mois, ou None s'il suit celle de la société."""
+    if not durees_installees(db):
+        return None
+    r = db.execute(text('SELECT a_partir_de,heures_semaine,jours,motif FROM personnel_durees_travail WHERE societe_id=:s AND employe_id=:e AND a_partir_de<=:p '
+                        'ORDER BY a_partir_de DESC,id DESC LIMIT 1'), {'s': sid, 'e': eid, 'p': periode}).mappings().first()
+    return dict(r) if r and r['heures_semaine'] is not None else None
+
+
+def reglage_de(db, sid, eid, periode, societe):
+    return moteur.reglage_salarie(societe or moteur.DEFAUT, duree_au(db, sid, eid, periode))
 
 
 def anciennete_salarie(db, sid, eid, entree, periode, societe):
@@ -140,11 +184,11 @@ def jours_de(r):
     return [Jour.model_validate(j).model_dump() for j in r['jours']] if r else []
 
 
-def absences_mois(db, sid, eid, debut, fin):
+def absences_mois(db, sid, eid, debut, fin, statut='APPROUVE'):
     if not absences.installee(db):
         return []
-    return [dict(a) for a in db.execute(text("SELECT * FROM personnel_absences WHERE societe_id=:s AND employe_id=:e AND statut='APPROUVE' AND date_debut<=:f AND date_fin>=:d ORDER BY date_debut"),
-                                        {'s': sid, 'e': eid, 'd': debut, 'f': fin}).mappings()]
+    return [dict(a) for a in db.execute(text("SELECT * FROM personnel_absences WHERE societe_id=:s AND employe_id=:e AND statut=:st AND date_debut<=:f AND date_fin>=:d ORDER BY date_debut"),
+                                        {'st': statut, 's': sid, 'e': eid, 'd': debut, 'f': fin}).mappings()]
 
 
 def proposition(db, sid, d, periode, jours, societe):
@@ -158,13 +202,25 @@ def proposition(db, sid, d, periode, jours, societe):
                 j = max(a['date_debut'], lundi) + timedelta(i)
                 reduits[j] = jours_absence(a, j, j)
     try:
-        r = moteur.proposer(periode, fin, jours_de(precedente), jours, societe or moteur.DEFAUT, reduits, d['date_embauche'], d['date_sortie_approuvee'])
+        r = moteur.proposer(periode, fin, jours_de(precedente), jours, reglage_de(db, sid, d['employe_id'], periode, societe), reduits, d['date_embauche'], d['date_sortie_approuvee'])
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     notes = []
     if jours and lundi < periode and precedente is None and (d['date_embauche'] is None or d['date_embauche'] < periode):
         notes.append(f'La première semaine commence le {lundi:%d/%m/%Y}, un mois sans pointage : ses heures supplémentaires peuvent être incomplètes.')
     return r, notes
+
+
+def temps_a_payer(db, sid, d, periode, periodicite, feuille, reglage):
+    """Heures ou jours à payer d'un salarié à l'heure ou à la journée, d'après sa feuille du mois."""
+    eid, fin = d['employe_id'], fin_mois(periode)
+    precedente = feuille_active(db, sid, eid, (periode - timedelta(1)).replace(day=1))
+    abs_ = absences_mois(db, sid, eid, periode - timedelta(13), fin)
+    manuel = bool(feuille) and feuille['mode_heures'] == 'MANUEL'
+    q, notes = moteur.quantites(periode, fin, periodicite, jours_de(feuille), reglage, [a for a in abs_ if a['remuneree']], {f for a in abs_ for f in a['jours_feries'] or ()},
+                                jours_de(precedente), d['date_embauche'], d['date_sortie_approuvee'], (feuille.get('quantite_travail') or D(0)) if manuel else None,
+                                feuille['heures_ferie'] if manuel else 0, bool(precedente) and bool(precedente.get('quantite_travail')))
+    return {'periodicite': periodicite, 'quantites': q, 'notes': notes, 'a_saisir': manuel and feuille.get('quantite_travail') is None}
 
 
 def cumul_annuel(db, sid, eid, periode):
@@ -183,7 +239,8 @@ def alerte_annuelle(total):
 
 def analyser(db, sid, d, periode, jours, societe):
     """Heures par jour, retards et jours ouvrables sans pointage ; purement informatif."""
-    r = societe or moteur.DEFAUT
+    r = reglage_de(db, sid, d['employe_id'], periode, societe)
+    travailles = moteur.jours_travail(r)
     fin = fin_mois(periode)
     pointes = {j['date']: j for j in jours}
     abs_ = absences_mois(db, sid, d['employe_id'], periode, fin)
@@ -193,7 +250,7 @@ def analyser(db, sid, d, periode, jours, societe):
         p = pointes.get(j, {'date': j, 'ferie': False, 'plages': []})
         h = moteur.heures_jour(p)
         total += h
-        repos = j.isoweekday() == r['jour_repos']
+        repos = j.isoweekday() not in travailles
         part = max((jours_absence(a, j, j) for a in abs_), default=D(0))
         hors = bool(d['date_embauche'] and j < d['date_embauche'] or d['date_sortie_approuvee'] and j > d['date_sortie_approuvee'])
         retard = avance = 0
@@ -213,7 +270,12 @@ def analyser(db, sid, d, periode, jours, societe):
 def fiche_sortie(r):
     if r is None:
         return None
-    return {**{k: r[k] for k in ('id', 'revision', 'statut', 'mode_heures', 'note', 'prepare_par', 'motif_decision')}, **{k: nombre(r[k]) for k in moteur.HEURES}}
+    return {**{k: r[k] for k in ('id', 'revision', 'statut', 'mode_heures', 'note', 'prepare_par', 'motif_decision')}, **{k: nombre(r[k]) for k in moteur.HEURES},
+            'quantite_travail': None if r.get('quantite_travail') is None else nombre(r['quantite_travail'])}
+
+
+def duree_sortie(r):
+    return r and {**r, 'heures_semaine': nombre(r['heures_semaine'])}
 
 
 def reglage_sortie(r):
@@ -240,8 +302,9 @@ def lister(db, user, periode):
         elements.append({'employe_id': d['employe_id'], 'nom': d['nom'], 'matricule': d['matricule'], 'feuille': fiche_sortie(f),
                          'jours_pointes': sum(bool(j['plages']) for j in jours), 'heures': nombre(sum((moteur.heures_jour(j) for j in jours), D(0)).quantize(D('0.01'))),
                          'supplementaires': nombre(sum((f[k] for k in moteur.SUPPLEMENTAIRES), D(0))) if f else '0', 'cumul_annuel': nombre(cumul), 'alerte': alerte_annuelle(cumul),
-                         'anciennete': anciennete_salarie(db, sid, d['employe_id'], d['date_embauche'], periode, societe)})
-    return {'periode': periode, 'reglage': reglage_sortie(societe), 'elements': elements}
+                         'anciennete': anciennete_salarie(db, sid, d['employe_id'], d['date_embauche'], periode, societe),
+                         'periodicite': absences.periodicite(db, sid, d['employe_id'], periode, fin), 'duree': duree_sortie(duree_au(db, sid, d['employe_id'], periode))})
+    return {'periode': periode, 'reglage': reglage_sortie(societe), 'durees_disponibles': durees_installees(db), 'elements': elements}
 
 
 def lire(db, user, eid, periode):
@@ -252,7 +315,10 @@ def lire(db, user, eid, periode):
     societe = reglage_au(db, sid, periode)
     jours = jours_de(f)
     calcul, notes = proposition(db, sid, d, periode, jours, societe)
-    return {'employe_id': eid, 'nom': d['nom'], 'periode': periode, 'feuille': fiche_sortie(f), 'reglage': reglage_sortie(societe),
+    reglage, mode = reglage_de(db, sid, eid, periode, societe), absences.periodicite(db, sid, eid, periode, fin_mois(periode))
+    temps = temps_a_payer(db, sid, d, periode, mode, f, reglage) if mode in ('horaire', 'journaliere') and durees_installees(db) else None
+    return {'employe_id': eid, 'nom': d['nom'], 'periode': periode, 'feuille': fiche_sortie(f), 'reglage': {**reglage_sortie(societe), 'heures_semaine': nombre(reglage['heures_semaine'])},
+            'periodicite': mode, 'duree': duree_sortie(duree_au(db, sid, eid, periode)), 'temps_paye': temps and {**{k: nombre(v) for k, v in temps['quantites'].items()}, 'notes': temps['notes']},
             **analyser(db, sid, d, periode, jours, societe), 'calcul': {k: nombre(v) for k, v in calcul.items()}, 'notes': notes, 'est_beneficiaire': d['utilisateur_beneficiaire_id'] == user['id']}
 
 
@@ -287,6 +353,18 @@ def enregistrer(db, user, data):
         raise HTTPException(400, 'Un jour pointé est hors des dates d’entrée et de sortie du salarié.')
     calcul, _ = proposition(db, sid, d, data.periode, jours, reglage_au(db, sid, data.periode))
     heures = calcul if data.mode_heures == 'POINTAGE' else {k: getattr(data, k) for k in moteur.HEURES}
+    mode = absences.periodicite(db, sid, data.employe_id, data.periode, fin_mois(data.periode))
+    au_temps = mode in ('horaire', 'journaliere')
+    if data.quantite_travail is not None:
+        if not au_temps:
+            raise HTTPException(400, 'Les heures ou jours travaillés se saisissent à la main seulement pour un salaire à l’heure ou à la journée.')
+        if mode == 'journaliere' and data.quantite_travail > 31:
+            raise HTTPException(400, 'Un mois compte 31 jours au plus.')
+    if au_temps:
+        if not durees_installees(db):
+            raise HTTPException(503, 'Installer la migration138 des salaires à l’heure et à la journée.')
+        if data.mode_heures == 'MANUEL' and data.quantite_travail is None:
+            raise HTTPException(400, 'Indiquez le nombre d’heures travaillées.' if mode == 'horaire' else 'Indiquez le nombre de jours travaillés.')
     f = feuille_active(db, sid, data.employe_id, data.periode, True)
     if f and f['statut'] != 'BROUILLON':
         raise HTTPException(409, 'Ce pointage est approuvé : annulez-le avant de le modifier.')
@@ -294,14 +372,17 @@ def enregistrer(db, user, data):
         raise HTTPException(409, 'Pointage modifié entre-temps. Rechargez avant de réessayer.')
     p = {**heures, 's': sid, 'e': data.employe_id, 'p': data.periode, 'm': data.mode_heures, 'n': data.note, 'u': user['id'],
          'j': json.dumps([j.model_dump(mode='json') for j in data.jours])}
+    colonnes = list(moteur.HEURES)
+    if durees_installees(db):
+        colonnes.append('quantite_travail'); p['quantite_travail'] = data.quantite_travail
     if f:
         db.execute(text('UPDATE personnel_pointages SET jours=CAST(:j AS jsonb),mode_heures=:m,note=:n,prepare_par=:u,modifie_at=clock_timestamp(),revision=revision+1,'
-                        + ','.join(f'{k}=:{k}' for k in moteur.HEURES) + ' WHERE id=:i AND societe_id=:s'), {**p, 'i': f['id']})
+                        + ','.join(f'{k}=:{k}' for k in colonnes) + ' WHERE id=:i AND societe_id=:s'), {**p, 'i': f['id']})
         ident = f['id']
     else:
-        c = ','.join(moteur.HEURES)
+        c = ','.join(colonnes)
         ident = db.scalar(text(f'INSERT INTO personnel_pointages(societe_id,employe_id,periode,jours,mode_heures,note,prepare_par,{c}) '
-                               f"VALUES(:s,:e,:p,CAST(:j AS jsonb),:m,:n,:u,{','.join(':' + k for k in moteur.HEURES)}) RETURNING id"), p)
+                               f"VALUES(:s,:e,:p,CAST(:j AS jsonb),:m,:n,:u,{','.join(':' + k for k in colonnes)}) RETURNING id"), p)
     return {'id': ident, 'revision': data.revision + 1, 'statut': 'BROUILLON', **{k: nombre(v) for k, v in heures.items()}}
 
 
@@ -351,6 +432,22 @@ def regler(db, user, data):
     return {'enregistre': True}
 
 
+@w.transaction
+def regler_duree(db, user, data):
+    ctx = autoriser(db, user, 'approuver')
+    if w.REMUNERATION not in ctx['capacites']:
+        raise HTTPException(403, 'Habilitation rémunération requise pour régler la durée du travail.')
+    if not durees_installees(db):
+        raise HTTPException(503, 'Installer la migration138 de la durée du travail par salarié.')
+    sid = user['societe_id']
+    d = dossier_modifiable(db, user, data.employe_id)
+    refuser_mois_paye(db, sid, data.a_partir_de, data.employe_id, ensuite=True)
+    v = data.model_dump()
+    db.execute(text(f"INSERT INTO personnel_durees_travail(societe_id,auteur_id,{','.join(v)}) VALUES(:s,:u,{','.join(':' + k for k in v)})"), {**v, 's': sid, 'u': user['id']})
+    w.evenement(db, user, d, 'DUREE_TRAVAIL', 'Durée du travail du salarié enregistrée')
+    return {'enregistre': True}
+
+
 # ── Paie ────────────────────────────────────────────────────────────────────
 
 def du_mois(db, sid, d, periode):
@@ -360,8 +457,26 @@ def du_mois(db, sid, d, periode):
     societe = reglage_au(db, sid, periode)
     f = feuille_active(db, sid, d['employe_id'], periode)
     approuve = f if f and f['statut'] == 'APPROUVE' else None
-    return {'reglage': societe or moteur.DEFAUT, 'en_attente': bool(f and f['statut'] == 'BROUILLON'), 'heures': approuve and {k: approuve[k] for k in moteur.HEURES},
+    return {'reglage': reglage_de(db, sid, d['employe_id'], periode, societe), 'feuille': approuve, 'en_attente': bool(f and f['statut'] == 'BROUILLON'), 'heures': approuve and {k: approuve[k] for k in moteur.HEURES},
             'pointage_id': approuve and approuve['id'], 'anciennete': anciennete_salarie(db, sid, d['employe_id'], d['date_embauche'], periode, societe)}
+
+
+def base_du_mois(db, sid, d, periode, remuneration, temps):
+    """(base du mois, None) ou (None, (code, message)) pour un salaire à l'heure ou à la journée."""
+    mode = remuneration['periodicite']
+    nom = 'à l’heure' if mode == 'horaire' else 'à la journée'
+    if temps is None or not durees_installees(db):
+        return None, ('BASE_NON_MENSUELLE', f'Salaire {nom} :installer la migration138.')
+    if temps['feuille'] is None:
+        return None, ('POINTAGE_REQUIS', f'Salaire {nom} :saisissez et faites approuver le pointage de ce mois (Personnel, onglet Pointage).')
+    if any(a['remuneree'] for a in absences_mois(db, sid, d['employe_id'], periode, fin_mois(periode), 'DEMANDE')):
+        return None, ('ABSENCES_EN_ATTENTE', 'Un congé ou une absence payée de ce mois reste à approuver ou à refuser.')
+    t = temps_a_payer(db, sid, d, periode, mode, temps['feuille'], temps['reglage'])
+    if t['a_saisir']:
+        return None, ('TEMPS_A_SAISIR', f'Salaire {nom} :le pointage approuvé n’indique pas le temps travaillé. Annulez-le et ressaisissez-le.')
+    if not any(t['quantites'].values()):
+        return None, ('TEMPS_NUL', f'Salaire {nom} :aucun temps à payer dans le pointage de ce mois.')
+    return moteur.base_au_temps(mode, remuneration['montant'], t['quantites'], temps['reglage']), None
 
 
 def avertissements(db, sid, e, periode):
@@ -370,6 +485,11 @@ def avertissements(db, sid, e, periode):
     if t is None:
         return []
     r = []
+    mode = absences.periodicite(db, sid, e['employe_id'], periode, fin_mois(periode))
+    if mode in ('horaire', 'journaliere'):
+        if t['feuille'] and durees_installees(db):
+            r += temps_a_payer(db, sid, e, periode, mode, t['feuille'], t['reglage'])['notes']
+        r.append("Impôt calculé au barème, comme pour le personnel permanent. Pour une personne hors du personnel permanent, la retenue est de 30 % (CGI, art. 73-II-G) : ce bulletin ne convient pas.")
     a = t['anciennete']
     if a['regle'] is None and a['taux_legal']:
         r.append(f"{a['annees']} ans d'ancienneté : prime de {a['taux_legal']} % non calculée (Code du travail, art. 350). Faites votre choix dans Personnel, onglet Pointage.")

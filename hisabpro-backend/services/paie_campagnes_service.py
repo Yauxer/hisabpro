@@ -42,7 +42,12 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
     if a['contrat'] and b['contrat'] and a['contrat']['id']!=b['contrat']['id']:signaler('CONTRAT_CHANGE','Contrat modifié dans le mois ;aucun découpage supposé.')
     if a['contrat'] and (a['contrat']['date_debut']>premier or a['contrat']['date_fin'] and a['contrat']['date_fin']<dernier):signaler('CONTRAT_PARTIEL','Le contrat ne couvre pas le mois complet.')
     if a['remuneration'] and b['remuneration'] and a['remuneration']['id']!=b['remuneration']['id']:signaler('SALAIRE_CHANGE','Rémunération modifiée dans le mois ;aucun prorata supposé.')
-    if a['remuneration'] and a['remuneration']['periodicite']!='mensuelle':signaler('BASE_NON_MENSUELLE','Base horaire/journalière :quantité et prorata à traiter séparément.')
+    au_temps=bool(a['remuneration']) and a['remuneration']['periodicite']!='mensuelle';jours=None
+    if au_temps and not prorata:signaler('BASE_NON_MENSUELLE','Salaire à l’heure ou à la journée :utiliser « Calculer la paie du mois », qui paie le temps pointé.')
+    elif au_temps and not (temps and temps['en_attente']):
+        # Lot 990 :la base vient du pointage approuvé,jamais d’une quantité supposée.
+        jours,refus=pointage.base_du_mois(db,user['societe_id'],d,debut,a['remuneration'],temps)
+        if refus:signaler(*refus)
     params={'s':user['societe_id'],'e':eid,'p':debut}
     if db.scalar(text("SELECT EXISTS(SELECT 1 FROM paie_variables WHERE societe_id=:s AND employe_id=:e AND periode=:p AND statut IN ('BROUILLON','SOUMIS'))"),params):
         signaler('VARIABLES_EN_ATTENTE','Des variables de ce mois restent à soumettre ou décider ;ne pas les ignorer.')
@@ -62,10 +67,11 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
         if (not a['contrat'] or not a['remuneration'] or (v['contrat_version_id'],v['remuneration_version_id'],v['rubrique_version_id'])!=(a['contrat']['id'],a['remuneration']['id'],v['applicable_id'])):
             signaler('SOURCE_VARIABLE_CHANGEE','Sources de la variable '+str(v['id'])+' différentes des conditions courantes ;régularisation à examiner sans modifier le snapshot.')
     base=Decimal(a['remuneration']['montant']) if a['remuneration'] else None
-    jours=presence(debut,fin,entree,sorti,non_payees,base) if prorata and base is not None and not erreurs else None
+    if erreurs:jours=None
+    elif prorata and base is not None and not au_temps:jours=presence(debut,fin,entree,sorti,non_payees,base)
     ajouts=[]
     if jours:
-        if temps:ajouts=elements_temps(base,jours['base_payee'],temps['heures'],temps['reglage'],temps['anciennete']['taux'])
+        if temps:ajouts=elements_temps(base,jours['base_payee'],temps['heures'],temps['reglage'],temps['anciennete']['taux'],a['remuneration']['periodicite'])
         base=Decimal(jours['base_payee'])+sum((Decimal(x['montant']) for x in ajouts),Decimal(0))
     # Lot 988 :« base » comprend les éléments ajoutés,soumis comme le salaire ;absents,le format antérieur est inchangé.
     return {**({'presence':jours} if prorata else {}),**({'elements':ajouts} if ajouts else {}),'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,

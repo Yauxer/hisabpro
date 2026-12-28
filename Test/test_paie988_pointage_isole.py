@@ -123,3 +123,12 @@ def test_988_mois_deja_paye_protege(application, eq):
     ok(eq['b'].post(P + '/reglages', json=reglage(a_partir_de='2026-12-01')), 201)
     ok(eq['a'].post(f'{B}/bulletins/{b["id"]}/annuler', json={'motif': 'Annulation fictive'}))
     ok(eq['b'].post(f'{P}/{f["id"]}/approuver', json={'motif': 'Accord', 'revision': 1}))
+
+
+def test_990_sans_la_migration_138(application, eq):
+    """Les salaires au mois ne changent pas ; à l'heure, la paie dit clairement ce qui manque."""
+    from test_paie893_campagnes_isole import salarie as salarie893
+    heure, _ = salarie893(eq, m='V990', periodicite='horaire')
+    ok(eq['a'].post(P, json=feuille(heure)), 503); assert codes(brut(eq, heure)) == {'BASE_NON_MENSUELLE'}
+    assert ok(eq['a'].get(P, params={'periode': '2026-11-01'}))['durees_disponibles'] is False
+    ok(eq['b'].post(P + '/durees', json={'employe_id': heure, 'a_partir_de': '2026-11-01', 'motif': 'Essai'}), 503)

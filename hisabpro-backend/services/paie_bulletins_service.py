@@ -237,6 +237,8 @@ def assembler(db, user, controle_id, exclure_bulletin=None):
     jours = ligne_brut.get('presence')
     incomplet = jours and jours['jours_payes'] != '26'
     gains = [{'libelle': f"Salaire de base ({jours['jours_payes']}/26 jours)" if incomplet else 'Salaire de base', 'montant': texte(jours['base_payee'] if ligne_brut.get('elements') else ligne_brut['base'])}]
+    if jours and 'lignes' in jours:   # lot 990 : payé à l'heure ou à la journée
+        gains = [{'libelle': x['libelle'], 'montant': texte(x['montant'])} for x in jours['lignes']]
     gains += [{'libelle': x['libelle'], 'montant': texte(x['montant'])} for x in ligne_brut.get('elements', [])]
     gains += [{'libelle': v['code'], 'montant': texte(v['montant'])} for v in ligne_brut['variables'] if v['nature'] == 'GAIN']
     cotisations = [{'code': b['code'], 'assiette': b['assiette_retenue'], 'salarial': b['salarial'], 'patronal': b['patronal']}

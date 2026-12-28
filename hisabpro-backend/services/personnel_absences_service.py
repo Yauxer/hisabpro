@@ -74,15 +74,23 @@ def verrou(db, sid, eid):
     db.execute(text('SELECT pg_advisory_xact_lock(hashtextextended(:c,0))'), {'c': f'hisabpro:absences:{sid}:{eid}'})
 
 
+def periodicite(db, sid, eid, debut, fin):
+    """Mode de salaire applicable sur la période : 'mensuelle', 'journaliere', 'horaire', ou None."""
+    return db.scalar(text('SELECT periodicite FROM personnel_remunerations_periodes WHERE societe_id=:s AND employe_id=:e AND date_effet<=:f '
+                          'AND (date_fin_effet_exclue IS NULL OR date_fin_effet_exclue>:d) ORDER BY date_effet DESC LIMIT 1'), {'s': sid, 'e': eid, 'd': debut, 'f': fin})
+
+
 def refuser_mois_paye(db, a):
-    """Une absence non payée ne change pas un mois dont le bulletin est déjà établi."""
-    if a['remuneree'] or not db.scalar(text("SELECT to_regclass('public.paie_bulletins') IS NOT NULL")):
+    """Une absence qui change le salaire ne se modifie plus quand le bulletin du mois est établi.
+
+    Une absence payée ne change que le salaire des personnes payées à l'heure ou à la journée."""
+    if a['remuneree'] and periodicite(db, a['societe_id'], a['employe_id'], a['date_debut'], a['date_fin']) in (None, 'mensuelle') or not db.scalar(text("SELECT to_regclass('public.paie_bulletins') IS NOT NULL")):
         return
     p = db.scalar(text("SELECT min(periode) FROM paie_bulletins WHERE societe_id=:s AND employe_id=:e AND statut='VALIDE' "
                        "AND periode BETWEEN date_trunc('month',CAST(:d AS date)) AND :f"),
                   {'s': a['societe_id'], 'e': a['employe_id'], 'd': a['date_debut'], 'f': a['date_fin']})
     if p:
-        raise HTTPException(409, f'Le bulletin de {p:%m/%Y} est déjà établi : annulez-le avant de modifier une absence non payée de ce mois.')
+        raise HTTPException(409, f'Le bulletin de {p:%m/%Y} est déjà établi : annulez-le avant de modifier une absence de ce mois.')
 
 
 @w.transaction

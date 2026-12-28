@@ -15,6 +15,8 @@ const nomJour=d=>SEMAINE[(new Date(d+'T12:00:00').getDay()+6)%7]
 const duree=m=>m<60?`${m} min`:`${Math.floor(m/60)} h ${String(m%60).padStart(2,'0')}`
 // Lot 988 : heures payées en plus du salaire de base ; majorations du Code du travail, articles 201 et 224.
 const HEURES=[['hs_jour','Jour, +25 %'],['hs_nuit','Nuit, +50 %'],['hs_repos_jour','Jour de repos, +50 %'],['hs_repos_nuit','Nuit d’un jour de repos, +100 %'],['heures_ferie','Jour férié travaillé, +100 %']]
+const PAYE={horaire:'Payé à l’heure',journaliere:'Payé à la journée'}
+const auTemps=p=>p==='horaire'||p==='journaliere'
 const VIDE=['','','','']
 
 export default function PersonnelPointage({droits,aujourdHui}){
@@ -25,13 +27,15 @@ export default function PersonnelPointage({droits,aujourdHui}){
     return()=>{vivant=false}},[mois,revision])
   const {data}=etat,regler=ecriture&&cap('approuver')&&cap('lire_remuneration'),fini=()=>{setForm(null);setRevision(v=>v+1)}
   if(ouvert)return <Feuille key={ouvert.employe_id+mois} e={ouvert} mois={mois} droits={droits} aujourdHui={aujourdHui} onFermer={()=>{setOuvert(null);setRevision(v=>v+1)}}/>
-  return <><p className={s.notice}>Notez les heures de travail de chaque salarié. Une fois le pointage approuvé, « Calculer la paie du mois » ajoute les heures supplémentaires au bulletin. Le pointage est facultatif.</p>
+  return <><p className={s.notice}>Notez les heures de travail de chaque salarié. Une fois le pointage approuvé, « Calculer la paie du mois » ajoute les heures supplémentaires au bulletin. Le pointage est facultatif pour un salaire au mois ; il est obligatoire pour un salaire à l’heure ou à la journée.</p>
     <div className={s.barre}><Champ label="Mois du pointage"><input type="month" value={mois} onChange={e=>setMois(e.target.value)}/></Champ></div>
     <Erreur message={etat.erreur}/>{!data&&!etat.erreur&&<p role="status">Chargement du pointage…</p>}
     {data&&<section className={s.carte} aria-label="Pointage du mois"><h2 style={{marginBottom:12}}>Pointage de {moisLibelle(mois)}</h2>
       {!data.elements.length?<EtatVide icone="ti-clock-off" titre="Aucun salarié ce mois-ci">Créez un salarié et faites approuver son dossier pour suivre ses heures.</EtatVide>
       :<div className={s.tableau}><table aria-label="Pointage par salarié"><thead><tr><th>Salarié</th><th>Heures</th><th>Heures supp.</th><th>Ancienneté</th><th>Statut</th><th>Actions</th></tr></thead><tbody>
-        {data.elements.map(x=>{const a=x.anciennete;return <tr key={x.employe_id}><td>{x.nom}<small>{x.matricule}</small></td>
+        {data.elements.map(x=>{const a=x.anciennete;return <tr key={x.employe_id}><td>{x.nom}<small>{x.matricule}</small>{auTemps(x.periodicite)&&<small>{PAYE[x.periodicite]}</small>}
+            {x.duree&&<small>{nombre(x.duree.heures_semaine)} h par semaine : {x.duree.jours.map(j=>SEMAINE[j-1]).join(', ')}</small>}
+            {regler&&data.durees_disponibles&&<button className={s.lien} aria-label={`Durée du travail de ${x.nom}`} onClick={()=>setForm({type:'duree',x})}>Durée du travail</button>}</td>
           <td>{x.jours_pointes?<>{nombre(x.heures)} h<small>{x.jours_pointes} jour{x.jours_pointes>1?'s':''}</small></>:'—'}</td>
           <td>{x.supplementaires==='0'?'—':nombre(x.supplementaires)+' h'}{x.cumul_annuel!=='0'&&<small>{nombre(x.cumul_annuel)} h approuvées dans l’année</small>}{x.alerte&&<small style={{color:'var(--red)'}}>{x.alerte}</small>}</td>
           <td>{a.annees} an{a.annees>1?'s':''}<small>{a.taux?`Prime de ${a.taux} %`:!a.taux_legal?'Pas encore de prime':a.regle===null?`Prime de ${a.taux_legal} % à régler`:'Prime non calculée'}</small>
@@ -41,6 +45,7 @@ export default function PersonnelPointage({droits,aujourdHui}){
     </section>}
     {data&&<Reglages r={data.reglage} mois={mois} modifiable={regler} onModifier={()=>setForm({type:'reglage'})}/>}
     {form?.type==='reglage'&&<FormReglage r={data.reglage} mois={mois} onFermer={()=>setForm(null)} onFini={fini}/>}
+    {form?.type==='duree'&&<FormDuree x={form.x} r={data.reglage} mois={mois} onFermer={()=>setForm(null)} onFini={fini}/>}
     {form?.type==='cas'&&<FormCas x={form.x} mois={mois} aujourdHui={aujourdHui} onFermer={()=>setForm(null)} onFini={fini}/>}
   </>
 }
@@ -76,6 +81,21 @@ function FormReglage({r,mois,onFermer,onFini}){
   </Formulaire>
 }
 
+function FormDuree({x,r,mois,onFermer,onFini}){
+  const toutes=[1,2,3,4,5,6,7].filter(j=>j!==r.jour_repos),[v,setV]=useState({a_partir_de:mois,propre:true,heures_semaine:x.duree?.heures_semaine??r.heures_semaine,jours:x.duree?.jours??toutes,motif:''}),mettre=k=>setV(p=>({...p,...k}))
+  return <Formulaire titre={`Durée du travail de ${x.nom}`} libelle="Enregistrer la durée" onFermer={onFermer} onEnvoyer={async()=>{
+    if(v.propre&&!v.jours.length)throw new Error('Choisissez au moins un jour de travail.')
+    await api.reglerDureeTravail({employe_id:x.employe_id,a_partir_de:v.a_partir_de+'-01',heures_semaine:v.propre?v.heures_semaine:null,jours:v.propre?v.jours:null,motif:v.motif});onFini()}}>
+    <p>Pour un temps partiel, ou des jours de travail différents de ceux de la société.</p>
+    <label className={s.coche}><input type="checkbox" checked={!v.propre} onChange={e=>mettre({propre:!e.target.checked})}/>Suivre la durée de la société ({nombre(r.heures_semaine)} h par semaine)</label>
+    <div className={s.grille}><Champ label="À partir du mois"><input required type="month" value={v.a_partir_de} onChange={e=>mettre({a_partir_de:e.target.value})}/></Champ>
+      {v.propre&&<Champ label="Heures par semaine"><input required type="number" step="0.25" min="1" max="60" value={v.heures_semaine} onChange={e=>mettre({heures_semaine:e.target.value})}/></Champ>}</div>
+    {v.propre&&<fieldset style={{border:0,padding:0,margin:0}}><legend>Jours de travail</legend><div style={{display:'flex',flexWrap:'wrap',gap:'4px 16px'}}>{SEMAINE.map((n,i)=><label key={n} className={s.coche}><input type="checkbox" checked={v.jours.includes(i+1)} onChange={e=>mettre({jours:e.target.checked?[...v.jours,i+1].sort():v.jours.filter(j=>j!==i+1)})}/>{n}</label>)}</div></fieldset>}
+    <p className={s.discret}>Au-delà de cette durée, les heures sont comptées comme supplémentaires (article 197). Pour un salaire au mois, le salaire de la fiche doit déjà être celui du temps partiel : HisabPro ne le réduit pas.</p>
+    <Champ label="Motif"><input required maxLength={500} value={v.motif} onChange={e=>mettre({motif:e.target.value})}/></Champ>
+  </Formulaire>
+}
+
 function FormCas({x,mois,aujourdHui,onFermer,onFini}){
   const c=x.anciennete.cas_particulier,[v,setV]=useState({a_partir_de:mois,anciennete:c?c.calculee:true,date_anciennete:'',motif:''}),mettre=k=>setV(p=>({...p,...k}))
   return <Formulaire titre={`Ancienneté de ${x.nom}`} libelle="Enregistrer le cas particulier" onFermer={onFermer} onEnvoyer={async()=>{
@@ -100,11 +120,12 @@ function plages({t,autres}){const [a,p,r,d]=t
 
 function Feuille({e,mois,droits,aujourdHui,onFermer}){
   const {cap,ecriture,user}=droits,seul=useValidationUnique(),periode=mois+'-01'
-  const [d,setD]=useState(null),[lignes,setLignes]=useState({}),[manuel,setManuel]=useState(false),[h,setH]=useState({}),[note,setNote]=useState('')
+  const [d,setD]=useState(null),[lignes,setLignes]=useState({}),[manuel,setManuel]=useState(false),[h,setH]=useState({}),[quantite,setQuantite]=useState(''),[note,setNote]=useState('')
   const [modele,setModele]=useState(['08:00','12:00','14:00','18:00']),[change,setChange]=useState(false),[erreur,setErreur]=useState(''),[occupe,setOccupe]=useState(false),[decision,setDecision]=useState(null)
-  function recevoir(r){setD(r);setLignes(Object.fromEntries(r.jours.map(j=>[j.date,versLigne(j)])));const f=r.feuille;setManuel(f?.mode_heures==='MANUEL');setNote(f?.note||'')
+  function recevoir(r){setD(r);setLignes(Object.fromEntries(r.jours.map(j=>[j.date,versLigne(j)])));const f=r.feuille;setManuel(f?.mode_heures==='MANUEL');setNote(f?.note||'');setQuantite(f?.quantite_travail??'')
     setH(Object.fromEntries(HEURES.map(([k])=>[k,f?f[k]:'0'])));setChange(false)}
   useEffect(()=>{let vivant=true;api.pointage(e.employe_id,periode).then(r=>{if(vivant)recevoir(r)}).catch(x=>{if(vivant)setErreur(x.message)});return()=>{vivant=false}},[e.employe_id,periode])
+  const temps=auTemps(d?.periodicite),unite=d?.periodicite==='horaire'?'h':'j'
   const f=d?.feuille,saisie=ecriture&&cap('proposer')&&d&&!d.est_beneficiaire&&f?.statut!=='APPROUVE'
   const modifier=(date,x)=>{setLignes(l=>({...l,[date]:{...l[date],...x}}));setChange(true)}
   const quitter=()=>{if(!change||window.confirm('Quitter sans enregistrer les heures saisies ?'))onFermer()}
@@ -113,7 +134,7 @@ function Feuille({e,mois,droits,aujourdHui,onFermer}){
   async function enregistrer(){setErreur('')
     const jours=[];for(const j of d.jours){const p=plages(lignes[j.date]);if(!p)return setErreur(`Horaires incomplets le ${jour(j.date)} : indiquez l’arrivée et le départ, avec la pause et la reprise s’il y en a une.`);if(p.length||lignes[j.date].ferie)jours.push({date:j.date,ferie:lignes[j.date].ferie,plages:p})}
     setOccupe(true)
-    try{await api.enregistrerPointage({employe_id:e.employe_id,periode,revision:f?.revision||0,jours,mode_heures:manuel?'MANUEL':'POINTAGE',note:note.trim()||null,...(manuel?Object.fromEntries(HEURES.map(([k])=>[k,h[k]||'0'])):{})})
+    try{await api.enregistrerPointage({employe_id:e.employe_id,periode,revision:f?.revision||0,jours,mode_heures:manuel?'MANUEL':'POINTAGE',note:note.trim()||null,...(manuel&&temps&&quantite!==''?{quantite_travail:quantite}:{}),...(manuel?Object.fromEntries(HEURES.map(([k])=>[k,h[k]||'0'])):{})})
       recevoir(await api.pointage(e.employe_id,periode));notifier.succes('Pointage enregistré.')}catch(x){setErreur(x.message)}finally{setOccupe(false)}}
   return <><div className={s.barre} style={{marginBottom:12}}><h2>{e.nom} · {moisLibelle(mois)}</h2><button className={s.secondaire} onClick={quitter}>Retour au pointage du mois</button></div>
     <Erreur message={erreur}/>{!d&&!erreur&&<p role="status">Chargement des heures…</p>}
@@ -123,7 +144,13 @@ function Feuille({e,mois,droits,aujourdHui,onFermer}){
       <section className={s.carte} aria-label="Résumé du mois"><div className={s.grille}><p>Heures travaillées : <strong>{nombre(d.heures)} h</strong> sur {d.jours_pointes} jour{d.jours_pointes>1?'s':''}</p>
         <p>Jours de travail sans pointage ni absence : <strong>{d.jours_sans_pointage}</strong></p>
         {d.reglage.heure_debut&&<p>Retards : <strong>{duree(d.retard_minutes)}</strong> · Départs anticipés : <strong>{duree(d.depart_minutes)}</strong></p>}</div>
-        <p className={s.discret}>Un jour sans pointage ou un retard ne réduit pas le salaire. Pour retirer un jour, ajoutez une absence non payée dans « Congés & absences ».</p></section>
+        {temps?<p className={s.discret}>{PAYE[d.periodicite]} : seul le temps noté ici est payé, avec les jours fériés et les congés payés approuvés.</p>
+          :<p className={s.discret}>Un jour sans pointage ou un retard ne réduit pas le salaire. Pour retirer un jour, ajoutez une absence non payée dans « Congés & absences ».</p>}</section>
+      {temps&&<section className={s.carte} aria-label="Temps à payer"><h2 style={{marginBottom:12}}>Temps à payer</h2>
+        {f&&d.temps_paye?<><div className={s.grille}><p>{d.periodicite==='horaire'?'Heures travaillées':'Jours travaillés'} : <strong>{nombre(d.temps_paye.travail)} {unite}</strong></p>
+          <p>Jours fériés payés : <strong>{nombre(d.temps_paye.feries)} {unite}</strong></p><p>Congés et absences payés : <strong>{nombre(d.temps_paye.conges)} {unite}</strong></p></div>
+          {d.temps_paye.notes.map(n=><p key={n} className={s.notice}>{n}</p>)}</>:<p>Enregistrez le pointage pour voir le temps à payer.</p>}
+        <p className={s.discret}>{d.periodicite==='horaire'?'Toutes les heures pointées sont payées au taux de l’heure ; les heures supplémentaires ajoutent leur majoration.':'Un jour pointé vaut une journée, ou une demi-journée s’il ne dépasse pas la moitié de la durée habituelle.'} Un jour férié non travaillé est payé si le salarié a travaillé dans les 13 jours qui précèdent (article 219).</p></section>}
       <section className={s.carte} aria-label="Heures par jour"><h2 style={{marginBottom:12}}>Heures par jour</h2>
         {saisie&&<div className={s.barre} style={{marginBottom:12}}>{NOMS.map((n,i)=><Champ key={n} label={i===3?'Départ habituel':n+' habituelle'}><input type="time" value={modele[i]} onChange={x=>setModele(m=>m.map((v,k)=>k===i?x.target.value:v))}/></Champ>)}
           <button type="button" className={s.secondaire} onClick={remplir}>Remplir les jours vides</button></div>}
@@ -134,7 +161,9 @@ function Feuille({e,mois,droits,aujourdHui,onFermer}){
               <td><input type="checkbox" aria-label={`Jour férié le ${quand}`} disabled={!saisie||occupe} checked={!!l.ferie} onChange={x=>modifier(j.date,{ferie:x.target.checked})}/></td><td>{j.heures==='0'?'—':nombre(j.heures)+' h'}</td></tr>})}</tbody></table></div>
         <p className={s.discret}>Sans pause, remplissez seulement l’arrivée et le départ. Un départ après minuit reste sur le jour de l’arrivée. Cochez les jours fériés, même non travaillés.</p></section>
       <section className={s.carte} aria-label="Heures à payer en plus"><div className={s.formulaire}><h2>Heures à payer en plus du salaire</h2>
-        {saisie&&<label className={s.coche}><input type="checkbox" checked={manuel} disabled={occupe} onChange={x=>{setManuel(x.target.checked);setChange(true)}}/>Saisir ces heures à la main</label>}
+        {saisie&&<label className={s.coche}><input type="checkbox" checked={manuel} disabled={occupe} onChange={x=>{setManuel(x.target.checked);setChange(true)}}/>{temps?'Saisir le temps travaillé et ces heures à la main':'Saisir ces heures à la main'}</label>}
+        {manuel&&temps&&(saisie?<Champ label={d.periodicite==='horaire'?'Heures travaillées dans le mois, au total':'Jours travaillés dans le mois'}><input required type="number" step={unite==='h'?'0.01':'0.5'} min="0" max={unite==='h'?744:31} disabled={occupe} value={quantite} onChange={x=>{setQuantite(x.target.value);setChange(true)}}/></Champ>
+          :<p>{d.periodicite==='horaire'?'Heures travaillées':'Jours travaillés'} : <strong>{nombre(quantite)} {unite}</strong></p>)}
         <div className={s.grille}>{HEURES.map(([k,t])=>manuel&&saisie?<Champ key={k} label={t}><input type="number" step="0.01" min="0" max="744" disabled={occupe} value={h[k]} onChange={x=>{setH(p=>({...p,[k]:x.target.value}));setChange(true)}}/></Champ>:<p key={k}>{t} : <strong>{nombre(manuel||f?.statut==='APPROUVE'?h[k]:d.calcul[k])} h</strong></p>)}</div>
         {!manuel&&<p className={s.discret}>Calculées à l’enregistrement : au-delà de {nombre(d.reglage.heures_semaine)} heures par semaine, du lundi au dimanche (articles 197 et 201). Une semaine à cheval sur deux mois est payée avec le mois où elle se termine. Un jour férié, un congé payé ou un accident du travail réduit la durée normale de la semaine (article 200).</p>}
         {!manuel&&d.notes.map(n=><p key={n} className={s.notice}>{n}</p>)}
