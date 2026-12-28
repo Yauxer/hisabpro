@@ -100,7 +100,8 @@ Hypothèses :
 • personnes à charge : fiche de chaque salarié ;
 • entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits ;
 • salaire à l’heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés ;
-• heures supplémentaires approuvées et prime d’ancienneté (onglet Pointage) : ajoutées au salaire, soumises à 100 % à la CNSS, à l’AMO et à l’IR. La prime se calcule sur le salaire de base payé et les heures supplémentaires, sans les autres primes.
+• heures supplémentaires approuvées et prime d’ancienneté (onglet Pointage) : ajoutées au salaire, soumises à 100 % à la CNSS, à l’AMO et à l’IR. La prime se calcule sur le salaire de base payé et les heures supplémentaires, sans les autres primes ;
+• indemnités de fin de contrat approuvées (fiche du salarié) : ajoutées au bulletin du mois de sortie.
 
 Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
     setCalcul({ occupe: true, resultat: null, erreur: '' })

@@ -330,7 +330,7 @@ def refuser_mois_paye(db, sid, periode, eid=None, ensuite=False):
     p = db.scalar(text("SELECT max(periode) FROM paie_bulletins WHERE societe_id=:s AND statut='VALIDE' AND (CAST(:e AS integer) IS NULL OR employe_id=:e) AND "
                        + ('periode>=:p' if ensuite else 'periode=:p')), {'s': sid, 'e': eid, 'p': periode})
     if p:
-        raise HTTPException(409, f'La paie de {p:%m/%Y} est déjà établie : ' + ('choisissez un mois suivant, ou annulez les bulletins concernés.' if ensuite else 'annulez le bulletin avant de modifier ce pointage.'))
+        raise HTTPException(409, f'La paie de {p:%m/%Y} est déjà établie : ' + ('choisissez un mois suivant, ou annulez les bulletins concernés.' if ensuite else 'annulez le bulletin avant cette modification.'))
 
 
 def dossier_modifiable(db, user, eid):

@@ -6,7 +6,7 @@ import json,hashlib
 from fastapi import HTTPException
 from fastapi.encoders import jsonable_encoder
 from sqlalchemy import text
-from services import personnel_workflow_service as w,paie_variables_service as variables,personnel_absences_service as absences,personnel_pointage_service as pointage
+from services import personnel_workflow_service as w,paie_variables_service as variables,personnel_absences_service as absences,personnel_pointage_service as pointage,personnel_fin_contrat_service as fin_contrat
 from services.paie_presence_moteur import presence
 from services.paie_temps_moteur import elements as elements_temps
 
@@ -48,6 +48,9 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
         # Lot 990 :la base vient du pointage approuvé,jamais d’une quantité supposée.
         jours,refus=pointage.base_du_mois(db,user['societe_id'],d,debut,a['remuneration'],temps)
         if refus:signaler(*refus)
+    # Lot 991 :indemnités approuvées,payées avec le mois de sortie.
+    indemnites,attente=fin_contrat.du_mois(db,user['societe_id'],d,debut,fin)
+    if attente:signaler('FIN_CONTRAT_A_DECIDER',attente)
     params={'s':user['societe_id'],'e':eid,'p':debut}
     if db.scalar(text("SELECT EXISTS(SELECT 1 FROM paie_variables WHERE societe_id=:s AND employe_id=:e AND periode=:p AND statut IN ('BROUILLON','SOUMIS'))"),params):
         signaler('VARIABLES_EN_ATTENTE','Des variables de ce mois restent à soumettre ou décider ;ne pas les ignorer.')
@@ -72,6 +75,7 @@ def simulation_salarie(db,user,ctx,eid,debut,fin,prorata=False):
     ajouts=[]
     if jours:
         if temps:ajouts=elements_temps(base,jours['base_payee'],temps['heures'],temps['reglage'],temps['anciennete']['taux'],a['remuneration']['periodicite'])
+        ajouts=ajouts+indemnites
         base=Decimal(jours['base_payee'])+sum((Decimal(x['montant']) for x in ajouts),Decimal(0))
     # Lot 988 :« base » comprend les éléments ajoutés,soumis comme le salaire ;absents,le format antérieur est inchangé.
     return {**({'presence':jours} if prorata else {}),**({'elements':ajouts} if ajouts else {}),'employe_id':eid,'nom':a['nom'],'matricule':a['matricule'],'base':format(base,'.2f') if base is not None else None,

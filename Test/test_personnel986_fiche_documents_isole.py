@@ -113,7 +113,7 @@ def test_986_attestations_et_contrat(application, equipe):
     eq = equipe; a = eq['a']; droits(eq); eid = salarie(eq, 'DOC986', **FICHE); avant = comptabilite(application, eq['sid'])
     D = f'{W}/{eid}/documents'
     o = ok(a.get(D)); blocs = {x['type']: x['blocage'] for x in o['documents']}
-    assert [k for k, v in blocs.items() if v] == ['certificat_travail'] and o['net_disponible'] is None
+    assert [k for k, v in blocs.items() if v] == ['certificat_travail', 'solde_tout_compte'] and o['net_disponible'] is None
     t = pdf(a.post(D + '/attestation_travail', json=SIGN))
     for attendu in ['ATTESTATION DE TRAVAIL', 'Madame Salariée Fictive DOC986', 'née le 1er mars 1990 à Ville Fictive', 'FICTIF986', 'CNSS-F986',
                     'employée', '15 janvier 2020', 'à durée indéterminée', 'occupe toujours ce poste', 'Gérant Fictif']:

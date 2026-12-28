@@ -57,6 +57,7 @@ function Preparation({type,titre,options,eid,ui,aujourdHui,onFermer}){
       <button type="button" className={s.secondaire} onClick={()=>setPostes(l=>[...l,{poste:'',du:'',au:''}])}>Ajouter un poste</button>
       {coche('libre_engagement','Ajouter « libre de tout engagement »')}
       <p className={s.discret}>Le certificat indique seulement les dates d’entrée et de sortie et les postes occupés (article 72 du Code du travail). Il se remet dans les huit jours suivant la fin du contrat.</p></>}
+    {type==='solde_tout_compte'&&<p className={s.discret}>Le reçu reprend le bulletin du mois de sortie. Imprimez-le en deux exemplaires : le salarié écrit « lu et approuvé » et signe. S’il ne sait pas lire, l’inspecteur du travail doit aussi signer. Le reçu peut être dénoncé pendant 60 jours (articles 73 à 76 du Code du travail).</p>}
     {type==='contrat'&&<><p className={s.notice}>Modèle à adapter. Remplacez chaque passage « [À COMPLÉTER…] » et faites relire le contrat avant signature.</p>
       {articles.map((a,i)=><div className={s.article} key={i}><Champ label={`Titre de l’article ${i+1}`}><input required maxLength={150} value={a.titre} onChange={e=>modifier(setArticles,i,'titre',e.target.value)}/></Champ>
         <Champ label={`Texte de l’article ${i+1}`}><textarea required maxLength={4000} value={a.texte} onChange={e=>modifier(setArticles,i,'texte',e.target.value)}/></Champ>

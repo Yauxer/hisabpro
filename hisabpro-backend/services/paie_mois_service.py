@@ -13,6 +13,7 @@ Rien n'est recalculé ici ; seules les déclarations que l'utilisateur saisissai
 - entrée, sortie et absences non payées : base payée au 26e (lot 987, voir paie_presence_moteur) ;
 - heures supplémentaires approuvées et prime d'ancienneté : ajoutées à la base et soumises comme elle
   (lot 988, voir paie_temps_moteur) ;
+- indemnités de fin de contrat approuvées : payées avec le mois de sortie (lot 991, voir paie_fin_contrat_moteur) ;
 - salaire à l'heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés (lot 990).
 Un salarié incomplet est écarté avec la raison ; les autres continuent.
 """
@@ -25,7 +26,8 @@ from pydantic import Field
 from sqlalchemy import text
 from services import (paie_campagnes_service as brut_service, paie_social_calcul_service as social_service,
                       paie_bases_fiscales_service as bases_service, paie_ir_mensuel_service as ir_service,
-                      paie_bulletins_service as bulletins, personnel_absences_service as absences, personnel_pointage_service as pointage)
+                      paie_bulletins_service as bulletins, personnel_absences_service as absences, personnel_pointage_service as pointage,
+                      personnel_fin_contrat_service as fin_contrat)
 from services.paie_campagnes_schemas import Simulation as SimBrut
 from services.paie_social_calcul_schemas import Simulation as SimSocial, Declaration as DeclSociale
 from services.paie_bases_fiscales_schemas import Simulation as SimBases, Declaration as DeclBases
@@ -66,9 +68,11 @@ def avertissement_sortie(db, sid, e, fin):
     sortie = e['date_sortie_approuvee']
     if sortie is None or sortie > fin:
         return None
+    if fin_contrat.installee(db) and (f := fin_contrat.active(db, sid, e['employe_id'])):
+        return fin_contrat.avertissement(db, sid, e, fin) if f['statut'] == 'APPROUVE' else None
     solde = absences.solde_salarie(db, sid, e['employe_id'], sortie, e['date_embauche'], sortie) if absences.installee(db) else None
-    return (f'Sortie le {sortie:%d/%m/%Y} : indemnités de fin de contrat non calculées, dont celle des congés non pris '
-            f"(Code du travail, art. 251 ; solde estimé : {solde['solde'] + ' jour(s)' if solde else 'non renseigné'}).")
+    return (f'Sortie le {sortie:%d/%m/%Y} : indemnités de fin de contrat non préparées, dont celle des congés non pris '
+            f"(Code du travail, art. 251 ; solde estimé : {solde['solde'] + ' jour(s)' if solde else 'non renseigné'}). Préparez-les dans la fiche du salarié avant de calculer la paie.")
 
 
 def regime_unique(db, sid, demande):
@@ -83,6 +87,11 @@ def regime_unique(db, sid, demande):
     if len(regimes) > 1:
         raise HTTPException(409, 'Plusieurs régimes de cotisations approuvés : choisissez celui à appliquer (' + ', '.join(regimes) + ').')
     return regimes[0]
+
+
+def part_soumise(ligne, cle):
+    """Base du mois moins la part des indemnités de fin de contrat hors CNSS ou hors IR (lot 991)."""
+    return format(D(ligne['base']) - sum((D(x.get(cle, 0)) for x in ligne.get('elements', [])), D(0)), '.2f')
 
 
 def calculer_mois(db, user, data):
@@ -130,14 +139,14 @@ def calculer_mois(db, user, data):
             rapport[eid]['elements'] = [{'libelle': g['libelle'], 'montant': g['montant']} for g in x.get('elements', [])]
         # 2. Cotisations : salaire de base soumis à 100 %.
         social = social_service.simuler(db, user, SimSocial(brut_id=gross['id'], regime=regime, mode_pedagogique_confirme=True, cle_idempotence=uuid4(), motif=motif,
-            declarations=[DeclSociale(employe_id=i, base_cnss=lignes_brut[i]['base'], base_amo=lignes_brut[i]['base'], conditions_confirmees=True,
+            declarations=[DeclSociale(employe_id=i, base_cnss=part_soumise(lignes_brut[i], 'hors_cnss'), base_amo=part_soumise(lignes_brut[i], 'hors_cnss'), conditions_confirmees=True,
                                       reference_controle=REFERENCE + ' : salaire de base soumis à 100 %') for i in a_calculer]))
         for x in social['contenu']['employes']:
             if x['anomalies'] or x['salarial'] is None:
                 ecarter(x['employe_id'], 'Cotisations : ' + ' ; '.join(a['message'] for a in x['anomalies'] or [a for b in x['branches'] for a in b['anomalies']] or [{'message': 'incomplètes'}]))
         # 3. Bases fiscales : salaire de base imposable à 100 %, déductions intégrales qualifiées.
         prep = bases_service.simuler(db, user, SimBases(social_id=social['id'], mode_pedagogique_confirme=True, cle_idempotence=uuid4(), motif=motif,
-            declarations=[DeclBases(employe_id=i, base_imposable=lignes_brut[i]['base'], base_frais=lignes_brut[i]['base'], conditions_confirmees=True,
+            declarations=[DeclBases(employe_id=i, base_imposable=part_soumise(lignes_brut[i], 'hors_ir'), base_frais=part_soumise(lignes_brut[i], 'hors_ir'), conditions_confirmees=True,
                                     deductibilite_integrale_confirmee=True, reference_controle=REFERENCE + ' : salaire de base imposable à 100 %')
                           for i in a_calculer]))
         fiche = {e['employe_id']: e for e in tous}
@@ -156,6 +165,8 @@ def calculer_mois(db, user, data):
             jours = lignes_brut[eid]['presence']
             prime = next((g['taux'] for g in lignes_brut[eid].get('elements', []) if g['code'] == 'PRIME_ANCIENNETE'), 0)
             non_paye = max(D(0), D(jours['base_mensuelle']) - D(jours['base_payee'])) * (100 + prime) / 100
+            # Des indemnités payées une seule fois ne se multiplient pas par douze dans l'estimation annuelle.
+            non_paye -= sum((D(g['montant']) - D(g['hors_ir']) for g in lignes_brut[eid].get('elements', []) if 'hors_ir' in g), D(0)) * D(11) / 12
             frais, taux = frais_professionnels(x['brut_imposable'], x['base_frais_professionnels'], non_paye)
             ctrl = ir_service.simuler(db, user, SimIR(preparation_id=prep['id'], employe_id=eid,
                 frais_professionnels_declares=frais, reference_frais=f'CGI 2026 art. 59-I-A : {taux} %, plafond mensuel {PLAFOND_MENSUEL} DH',
@@ -181,5 +192,5 @@ def calculer_mois(db, user, data):
             'bloques': sum(r['statut'] == 'bloque' for r in lignes),
             'hypotheses': {'base_soumise': '100 % du salaire de base (primes selon leur rubrique)',
                            'frais_professionnels': f'CGI 2026 art. 59-I-A, plafond mensuel {PLAFOND_MENSUEL} DH',
-                           'personnes_a_charge': 'fiche du salarié', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e',
+                           'personnes_a_charge': 'fiche du salarié', 'fin_contrat': 'indemnités approuvées, payées avec le mois de sortie', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e',
                            'au_temps': "salaire à l'heure ou à la journée : pointage approuvé, jours fériés et congés payés", 'temps': "heures supplémentaires approuvées et prime d'ancienneté soumises à 100 %"}}

@@ -39605,3 +39605,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Sur accord : indemnités de fin de contrat
 
 <!-- CODEX_STEP {"id": "RH-990", "objectif": "Paie des salariés à l'heure, à la journée et à temps partiel", "fichiers": ["138 SQL, paie_temps_moteur, paie_presence_moteur, paie_campagnes_service, paie_mois_service, pointage, écrans"], "fait": "Salaire à l'heure, à la journée, temps partiel ; migration 138 ; guides", "tests": "608 unitaires ; isolés 990 (3), 893/899/909/921/968/974/877/881/988 (93 avec 988), 986/987/989 (21) ; E2E 990 (2), 893/968/971/976/986/987/988/989 (16) ; build Vite : OK", "limites": "Tâche/pièce, quinzaine, retenue 30 % non permanent, SMIG/SMAG non traités ; suites de restauration non relancées ; base réelle non touchée", "zip": "HisabPro_990_Salaire_Horaire_Journalier_Temps_Partiel.zip", "prochaine": "Sur accord : indemnités de fin de contrat", "statut": "termine", "date_utc": "2026-12-28T00:49:36+00:00"} -->
+
+## Journal actif — RH-991 — en_cours — 2026-12-28T01:10:57+00:00
+
+- Objectif : Indemnités de fin de contrat : congés non pris, préavis, licenciement
+- Fichiers : à définir après analyse
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire Code du travail 33-78 et 251-257, CGI art. 57, décret préavis ; chaîne paie
+
+<!-- CODEX_STEP {"id": "RH-991", "objectif": "Indemnités de fin de contrat : congés non pris, préavis, licenciement", "fichiers": ["à définir après analyse"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire Code du travail 33-78 et 251-257, CGI art. 57, décret préavis ; chaîne paie", "statut": "en_cours", "date_utc": "2026-12-28T01:10:57+00:00"} -->
+
+## Journal actif — RH-991 — en_cours — 2026-12-28T01:14:48+00:00
+
+- Objectif : Indemnités de fin de contrat : congés non pris, préavis, licenciement
+- Fichiers : à définir après analyse
+- Accompli / point exact : Textes lus : Code du travail 33-76, 251-257 ; décret 2-04-469 ; CGI 57-7°. Arrêté CNSS 1314-25 : sites officiels injoignables, sources secondaires. Conception : migration 139 personnel_fins_contrat, moteur paie_fin_contrat, lignes ajoutées à elements avec hors_cnss/hors_ir, reçu pour solde de tout compte
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Écrire 139, moteur, service, routes, écran, tests 991
+
+<!-- CODEX_STEP {"id": "RH-991", "objectif": "Indemnités de fin de contrat : congés non pris, préavis, licenciement", "fichiers": ["à définir après analyse"], "fait": "Textes lus : Code du travail 33-76, 251-257 ; décret 2-04-469 ; CGI 57-7°. Arrêté CNSS 1314-25 : sites officiels injoignables, sources secondaires. Conception : migration 139 personnel_fins_contrat, moteur paie_fin_contrat, lignes ajoutées à elements avec hors_cnss/hors_ir, reçu pour solde de tout compte", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Écrire 139, moteur, service, routes, écran, tests 991", "statut": "en_cours", "date_utc": "2026-12-28T01:14:48+00:00"} -->
+
+## Journal actif — RH-991 — en_cours — 2026-12-28T01:21:08+00:00
+
+- Objectif : Indemnités de fin de contrat : congés non pris, préavis, licenciement
+- Fichiers : à définir après analyse
+- Accompli / point exact : 139, moteur, service, routes, écran, reçu PDF écrits
+- Tests et preuves : 991 : unitaire 25 OK, PostgreSQL isolé 3 OK, navigateur 1440/390 2 OK, build Vite OK
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Régressions 987-990, 968-976, unitaires ; guides ; ZIP
+
+<!-- CODEX_STEP {"id": "RH-991", "objectif": "Indemnités de fin de contrat : congés non pris, préavis, licenciement", "fichiers": ["à définir après analyse"], "fait": "139, moteur, service, routes, écran, reçu PDF écrits", "tests": "991 : unitaire 25 OK, PostgreSQL isolé 3 OK, navigateur 1440/390 2 OK, build Vite OK", "limites": "À préciser.", "zip": null, "prochaine": "Régressions 987-990, 968-976, unitaires ; guides ; ZIP", "statut": "en_cours", "date_utc": "2026-12-28T01:21:08+00:00"} -->
+
+## Journal actif — RH-991 — termine — 2026-12-28T01:36:39+00:00
+
+- Objectif : Indemnités de fin de contrat : congés non pris, préavis, licenciement
+- Fichiers : à définir après analyse
+- Accompli / point exact : Indemnités de fin de contrat (congés non pris, préavis, licenciement), reprise en paie, reçu pour solde de tout compte, migration 139, guides
+- Tests et preuves : Unitaires 584 + crypto 12 ; PostgreSQL isolé 991 (3), 986-990 (29, dont un attendu mis à jour puis relancé), 893-974/877/881 (88) ; navigateur 20 ; build Vite OK. Restaurations non relancées
+- PostgreSQL réel / navigateur / limites : Arrêté CNSS 1314-25 non lu au BO ; décret préavis lu sur copie ; départ volontaire, retraite, CDD rompu, préavis dû par le salarié non calculés
+- ZIP : HisabPro_991_Indemnites_Fin_Contrat.zip
+- Prochaine action : Retour utilisateur
+
+<!-- CODEX_STEP {"id": "RH-991", "objectif": "Indemnités de fin de contrat : congés non pris, préavis, licenciement", "fichiers": ["à définir après analyse"], "fait": "Indemnités de fin de contrat (congés non pris, préavis, licenciement), reprise en paie, reçu pour solde de tout compte, migration 139, guides", "tests": "Unitaires 584 + crypto 12 ; PostgreSQL isolé 991 (3), 986-990 (29, dont un attendu mis à jour puis relancé), 893-974/877/881 (88) ; navigateur 20 ; build Vite OK. Restaurations non relancées", "limites": "Arrêté CNSS 1314-25 non lu au BO ; décret préavis lu sur copie ; départ volontaire, retraite, CDD rompu, préavis dû par le salarié non calculés", "zip": "HisabPro_991_Indemnites_Fin_Contrat.zip", "prochaine": "Retour utilisateur", "statut": "termine", "date_utc": "2026-12-28T01:36:39+00:00"} -->

@@ -15,7 +15,7 @@ import re
 from fastapi import HTTPException
 from pydantic import Field, model_validator
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY
+from reportlab.lib.enums import TA_CENTER, TA_JUSTIFY, TA_LEFT, TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
@@ -28,10 +28,10 @@ from services.paie_presence_moteur import nombre
 from services.personnel_workflow_schemas import Base
 
 TypeDocument = Literal['attestation_travail', 'attestation_salaire', 'attestation_anciennete',
-                       'attestation_presence', 'certificat_travail', 'contrat']
+                       'attestation_presence', 'certificat_travail', 'solde_tout_compte', 'contrat']
 TITRES = {'attestation_travail': 'Attestation de travail', 'attestation_salaire': 'Attestation de salaire',
           'attestation_anciennete': "Attestation d'ancienneté", 'attestation_presence': 'Attestation de présence',
-          'certificat_travail': 'Certificat de travail', 'contrat': 'Contrat de travail'}
+          'certificat_travail': 'Certificat de travail', 'solde_tout_compte': 'Reçu pour solde de tout compte', 'contrat': 'Contrat de travail'}
 LIBELLES = {'civilite': 'civilité', 'cin': 'CIN', 'poste': 'poste', 'date_embauche': 'date d’entrée', 'contrat': 'contrat approuvé',
             'remuneration': 'rémunération approuvée', 'date_naissance': 'date de naissance', 'adresse': 'adresse', 'sortie': 'sortie approuvée'}
 MOIS = ('janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre')
@@ -111,6 +111,11 @@ def _situation(db, user, eid):
     from services import personnel_pointage_service as pointage
     if v['contrat'] and pointage.installee(db):
         v['duree'] = pointage.duree_au(db, user['societe_id'], eid, max(au, v['contrat']['date_debut']).replace(day=1))
+    if v['sortie'] and db.scalar(text("SELECT to_regclass('public.paie_bulletins') IS NOT NULL")):
+        from services.paie_bulletins_service import sortie as verifier
+        b = db.execute(text("SELECT * FROM paie_bulletins WHERE societe_id=:s AND employe_id=:e AND periode=:p AND statut='VALIDE'"),
+                       {'s': user['societe_id'], 'e': eid, 'p': v['sortie'].replace(day=1)}).mappings().first()
+        v['bulletin_sortie'] = b and verifier(b)['contenu']
     if v['contrat'] and v['date_embauche'] is None:
         v['date_embauche'] = v['contrat']['date_debut']
     return ctx, d, v
@@ -121,19 +126,22 @@ REQUIS = {'attestation_travail': ('civilite', 'cin', 'poste', 'date_embauche', '
           'attestation_anciennete': ('civilite', 'cin', 'poste', 'date_embauche', 'contrat'),
           'attestation_presence': ('civilite', 'cin', 'poste', 'date_embauche', 'contrat'),
           'certificat_travail': ('civilite', 'cin', 'poste', 'date_embauche', 'sortie'),
+          'solde_tout_compte': ('civilite', 'cin', 'date_embauche', 'sortie'),
           'contrat': ('civilite', 'cin', 'date_naissance', 'adresse', 'poste', 'contrat', 'remuneration')}
 
 
 def blocage(v, nature):
     if v['statut'] in {'BROUILLON', 'A_VALIDER'}:
         return 'Faire approuver le dossier du salarié avant de générer un document.'
-    if nature in {'attestation_salaire', 'contrat'} and not v['remuneration_autorisee']:
+    if nature in {'attestation_salaire', 'solde_tout_compte', 'contrat'} and not v['remuneration_autorisee']:
         return 'Habilitation rémunération requise pour ce document.'
     parti = v['sortie'] is not None and v['sortie'] <= date.today()
     if nature.startswith('attestation') and parti:
         return 'Le salarié est sorti : utiliser le certificat de travail.'
     if nature == 'certificat_travail' and v['sortie'] is not None and not parti:
         return 'Le certificat se délivre à la fin du contrat : la date de sortie n’est pas encore atteinte.'
+    if nature == 'solde_tout_compte' and v['sortie'] is not None and not v.get('bulletin_sortie'):
+        return 'Calculez d’abord la paie du mois de sortie : le reçu reprend ce bulletin.'
     absents = [LIBELLES[k] for k in REQUIS[nature] if not v.get(k)]
     return 'À compléter dans le dossier : ' + ', '.join(absents) + '.' if absents else None
 
@@ -198,6 +206,17 @@ def _corps(v, nature, data, soc, net):
     b = lambda t: f'<b>{x(t)}</b>'
     siege = ', '.join(t for t in (soc.adresse, soc.ville) if t)
     entete = f"Je soussigné(e), {b(data.signataire)}, {x(data.qualite)} de la société {b(soc.raison_sociale)}" + (f", dont le siège social est situé {x(siege)}" if siege else '')
+    if nature == 'solde_tout_compte':   # art. 73 à 76 : détail des paiements, délai de 60 jours, deux exemplaires
+        from pdf_generator import montant_en_lettres
+        c = v['bulletin_sortie']
+        retenues = [('Cotisations salariales', c['cotisations_salariales']), ('Impôt sur le revenu', c['ir_retenu']), ('Avances et prêts remboursés', c['total_avances'])]
+        return [f"Je soussigné{e}, {titre} {b(v['nom'])}, titulaire de la carte d'identité nationale n° {b(v['cin'])}, employé{e} du {b(jour(v['date_embauche']))} au {b(jour(v['sortie']))} "
+                f"par la société {b(soc.raison_sociale)}" + (f", dont le siège social est situé {x(siege)}" if siege else '') + f", reconnais avoir reçu de cette société, pour solde de tout compte, "
+                f"la somme totale de {b(mad(c['net_a_payer']))} ({x(montant_en_lettres(c['net_a_payer']))}), dont le détail est le suivant :",
+                [(g['libelle'], mad(g['montant'])) for g in c['gains']] + [('Total brut', mad(c['brut']))] + [(t, '- ' + mad(m)) for t, m in retenues if Decimal(m)] + [('Total net versé', mad(c['net_a_payer']))],
+                '<b>LE PRÉSENT REÇU PEUT ÊTRE DÉNONCÉ DANS UN DÉLAI DE FORCLUSION DE SOIXANTE (60) JOURS À COMPTER DE LA DATE DE SA SIGNATURE.</b>',
+                "La dénonciation se fait par lettre recommandée avec accusé de réception adressée à l'employeur, ou par assignation devant le tribunal, en précisant les droits réclamés (article 75 du Code du travail).",
+                'Le présent reçu est établi en deux exemplaires, dont un est remis au salarié.']
     if nature == 'certificat_travail':
         # Art. 72 : pas de n° CNSS, de motif ni d'appréciation.
         postes = data.postes or [Poste(poste=v['poste'], du=v['date_embauche'], au=v['sortie'])]
@@ -239,16 +258,16 @@ def _pdf(soc, apparence, nature, v, data, textes):
     couleur = colors.HexColor((apparence or {}).get('couleur') or '#1F4E79')
     times = (apparence or {}).get('police') == 'times'
     normal, gras = ('Times-Roman', 'Times-Bold') if times else ('Helvetica', 'Helvetica-Bold')
-    corps = ParagraphStyle('corps', fontName=normal, fontSize=10.5 if nature != 'contrat' else 9.8, leading=18 if nature != 'contrat' else 14, alignment=TA_JUSTIFY, spaceAfter=9)
+    corps = ParagraphStyle('corps', fontName=normal, fontSize=10.5 if nature != 'contrat' else 9.8, leading=14 if nature in {'contrat', 'solde_tout_compte'} else 18, alignment=TA_JUSTIFY, spaceAfter=9)
     titre = ParagraphStyle('titre', fontName=gras, fontSize=17, leading=22, alignment=TA_CENTER, textColor=couleur)
     signature = ParagraphStyle('sign', parent=corps, alignment=TA_CENTER, leading=14, spaceAfter=2)
     logo = logo_pdf(soc)
     nom = Paragraph(escape(soc.raison_sociale or ''), ParagraphStyle('soc', fontName=gras, fontSize=13, leading=16, textColor=couleur))
     entete = Table([[logo, nom]] if logo else [[nom]], colWidths=[32*mm, 138*mm] if logo else [170*mm])
     entete.setStyle(TableStyle([('VALIGN', (0, 0), (-1, -1), 'MIDDLE'), ('LEFTPADDING', (0, 0), (-1, -1), 0)]))
-    story = [entete, Spacer(1, 3*mm), HRFlowable(width='100%', color=couleur, thickness=1.2), Spacer(1, (22 if nature != 'contrat' else 8)*mm),
+    story = [entete, Spacer(1, 3*mm), HRFlowable(width='100%', color=couleur, thickness=1.2), Spacer(1, (8 if nature in {'contrat', 'solde_tout_compte'} else 22)*mm),
              Paragraph(TITRES[nature].upper() + (f" {duree_contrat(v['contrat']['type_contrat']).upper()}" if nature == 'contrat' and v['contrat'] else ''), titre),
-             Spacer(1, (18 if nature != 'contrat' else 8)*mm)]
+             Spacer(1, (8 if nature in {'contrat', 'solde_tout_compte'} else 18)*mm)]
     if nature == 'contrat':
         siege = ', '.join(t for t in (soc.adresse, soc.ville) if t)
         ids = ', '.join(f'{n} {i}' for n, i in (('ICE', soc.ice), ('RC', soc.rc), ('CNSS', soc.cnss_numero)) if i)
@@ -266,9 +285,18 @@ def _pdf(soc, apparence, nature, v, data, textes):
                      [Paragraph('(signature légalisée et cachet)', signature), Paragraph('(signature légalisée)', signature)]], colWidths=[85*mm, 85*mm], rowHeights=[14*mm, 28*mm])
         story.append(KeepTogether([Spacer(1, 6*mm), Paragraph(f'Fait à {escape(data.lieu)}, le {jour(data.date_document)}, en deux exemplaires.', corps), bas]))
     else:
-        story += [Paragraph(t, corps) for t in textes]
+        for t in textes:
+            if isinstance(t, str):
+                story.append(Paragraph(t, corps)); continue
+            gauche = ParagraphStyle('g', parent=corps, alignment=TA_LEFT, spaceAfter=0)
+            detail = Table([[Paragraph(escape(a), gauche), Paragraph(m, ParagraphStyle('d', parent=gauche, alignment=TA_RIGHT))] for a, m in t], colWidths=[120*mm, 50*mm])
+            detail.setStyle(TableStyle([('LINEBELOW', (0, 0), (-1, -1), .3, colors.HexColor('#D0D5DD')), ('LINEABOVE', (0, -1), (-1, -1), 1, couleur),
+                                        ('TOPPADDING', (0, 0), (-1, -1), 3), ('BOTTOMPADDING', (0, 0), (-1, -1), 4), ('VALIGN', (0, 0), (-1, -1), 'MIDDLE')]))
+            story += [detail, Spacer(1, 5*mm)]
         bloc = [Paragraph(f'Fait à {escape(data.lieu)}, le {jour(data.date_document)}', signature), Spacer(1, 3*mm),
                 Paragraph(f'<b>{escape(data.qualite)}</b><br/>{escape(data.signataire)}', signature), Spacer(1, 20*mm), Paragraph('(signature et cachet)', signature)]
+        if nature == 'solde_tout_compte':   # le salarié signe, après la mention manuscrite de l'article 74
+            bloc = [bloc[0], Spacer(1, 3*mm), Paragraph(f"<b>Le salarié</b><br/>{escape(v['nom'])}", signature), Spacer(1, 16*mm), Paragraph('(signature précédée de la mention<br/>manuscrite « lu et approuvé »)', signature)]
         t = Table([['', bloc]], colWidths=[85*mm, 85*mm])
         story.append(KeepTogether([Spacer(1, 12*mm), t]))
     pied = _pied_de_page(soc)
@@ -296,6 +324,8 @@ def generer(db, user, eid, nature, data):
         raise HTTPException(409, motif)
     if nature in {'attestation_travail', 'attestation_anciennete', 'attestation_salaire'} and data.date_document < v['date_embauche']:
         raise HTTPException(422, 'La date du document précède l’entrée du salarié.')
+    if nature == 'solde_tout_compte' and data.date_document < v['sortie']:
+        raise HTTPException(422, 'La date du reçu précède la sortie du salarié.')
     if nature == 'certificat_travail' and data.date_document < v['sortie']:
         raise HTTPException(422, 'La date du certificat précède la sortie du salarié.')
     textes = []

@@ -23,6 +23,8 @@ from routers.personnel_absences import router as absences_router
 router.include_router(absences_router)
 from routers.personnel_pointage import router as pointage_router
 router.include_router(pointage_router)
+from routers.personnel_fin_contrat import router as fin_contrat_router
+router.include_router(fin_contrat_router)
 from routers.personnel_candidatures import router as candidatures_router
 router.include_router(candidatures_router)
 from routers.personnel_workflow import router as personnel_router

@@ -57,7 +57,9 @@ def calcul_salarie(db,user,ctx,e,declaration,branches,debut,fin):
         try:regles=Rubrique.model_validate(row['instantane']['rubrique']).regles.model_dump(mode='json')
         except (ValidationError,KeyError):erreurs.append(anomalie('RUBRIQUE_SOURCE_INVALIDE','Règles de rubrique source non calculables.'));continue
         variables.append({'id':row['id'],'code':v['code'],'montant':format(row['montant'],'.2f'),'rubrique_id':row['rubrique_id'],'rubrique_version_id':row['rubrique_version_id'],'regles':regles})
-    bases=assiettes(base,Decimal(e['brut']) if e['brut'] is not None else None,variables)
+    # Lot 991 :une indemnité hors CNSS ne compte pas non plus dans l’assiette« brut ».
+    hors=sum((Decimal(x['hors_cnss']) for x in e.get('elements',[]) if 'hors_cnss' in x),Decimal(0))
+    bases=assiettes(base,Decimal(e['brut'])-hors if e['brut'] is not None else None,variables)
     if not branches:erreurs.append(anomalie('REGIME_SANS_BRANCHE','Aucune branche déclarée dans ce régime ; aucun zéro présumé.'))
     lignes=[]
     for b in branches:

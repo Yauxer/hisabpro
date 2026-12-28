@@ -8,6 +8,7 @@ import EtatVide from '../components/EtatVide.jsx'
 import s from './Personnel.module.css'
 import PersonnelCoffre,{ConfigurationCoffre,telechargerPiecePrivee} from '../components/PersonnelCoffre.jsx'
 import PersonnelDocuments from '../components/PersonnelDocuments.jsx'
+import PersonnelFinContrat from '../components/PersonnelFinContrat.jsx'
 import PersonnelAbsences from '../components/PersonnelAbsences.jsx'
 import PersonnelPointage from '../components/PersonnelPointage.jsx'
 import PersonnelOrganigramme,{Portrait,PhotoFiche} from '../components/PersonnelOrganigramme.jsx'
@@ -221,6 +222,7 @@ function Fiche({id,droits}){
       {d.fiche_masquee?<div><h3>État civil et adresse</h3><p>Masqués selon vos habilitations</p></div>:FICHE_SENSIBLE.map(k=><div key={k}><h3>{LIBELLES_FICHE[k]}</h3><p>{valeurFiche(k,d.fiche[k])||'Non renseigné'}</p></div>)}
       {d.motif_sortie&&<div><h3>Motif de sortie</h3><p>{d.motif_sortie}</p></div>}
     </div></section>
+    <PersonnelFinContrat dossier={d} droits={droits}/>
     <PersonnelDocuments dossier={d} droits={droits} ui={UI_COFFRE} aujourdHui={aujourdHui}/>
     <PersonnelCoffre dossier={d} droits={droits} ui={UI_COFFRE}/>
     <section className={s.carte}><h2>Coordonnées et dossier personnel</h2><div className={s.grille}>
