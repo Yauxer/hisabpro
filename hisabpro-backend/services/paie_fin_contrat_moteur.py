@@ -8,7 +8,8 @@ limite, si l'indemnité résulte d'une conciliation, d'une décision de justice 
 Lot 993 : note circulaire DGI n° 733 (2023), p. 60-61 (un seul plafond de 1 000 000 DH, départ volontaire compris, excédent
 imposable dans les conditions de droit commun) ; note n° 717 (2011, copie), p. 362 (prime de retraite imposable, impôt étalé
 sur quatre ans) ; note circulaire CNSS sur l'assiette (2004, copie ; plafond de 2 080 fois le SMIG horaire ou 260 fois le SMAG
-journalier pour le départ ou la mise à la retraite) ; presse seulement pour l'arrêté n° 1314-25 et pour le SMIG 2026.
+journalier pour le départ ou la mise à la retraite) ; presse seulement pour l'arrêté n° 1314-25.
+Lot 1000 : SMIG 2026 lu dans le décret n° 2.25.983 (voir paie_smig_moteur, source unique des montants).
 
 Conventions HisabPro, affichées à l'écran et modifiables quand c'est possible :
 - un jour de congé = salaire du mois / 26 ; un jour de préavis = salaire du mois / 30 ;
@@ -19,6 +20,7 @@ from datetime import date, timedelta
 from decimal import Decimal as D, ROUND_HALF_UP
 
 from services.paie_presence_moteur import ajouter_mois, nombre
+from services.paie_smig_moteur import SMIG
 
 MOTIFS = {'LICENCIEMENT': 'Licenciement', 'DEPART_VOLONTAIRE': 'Départ volontaire négocié', 'FAUTE_GRAVE': 'Licenciement pour faute grave', 'DEMISSION': 'Démission', 'FIN_CDD': 'Fin du contrat à durée déterminée',
           'FIN_ESSAI': "Fin de la période d'essai", 'RETRAITE': 'Départ à la retraite', 'DECES': 'Décès', 'AUTRE': 'Autre fin de contrat'}
@@ -27,7 +29,7 @@ ACCORDS = {'AUCUN': 'Aucun', 'CONCILIATION': "Conciliation devant l'inspecteur d
 TRANCHES = ((5, 96), (10, 144), (15, 192), (None, 240))
 PLAFOND = D(1000000)
 CONVENUES = {'DEPART_VOLONTAIRE': 'Indemnité de départ volontaire', 'RETRAITE': 'Prime de départ à la retraite'}
-SMIG_HORAIRE = {2026: D('17.92')}  # secteur non agricole ; à compléter chaque année
+SMIG_HORAIRE = {d.year: m for d, m, _ in SMIG if d.year >= 2026}  # secteur non agricole ; une année sans décret connu reste à saisir
 
 
 def plafond_cnss(annee):

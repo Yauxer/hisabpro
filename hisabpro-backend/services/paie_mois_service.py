@@ -15,7 +15,8 @@ Rien n'est recalculé ici ; seules les déclarations que l'utilisateur saisissai
   (lot 988, voir paie_temps_moteur) ;
 - indemnités de fin de contrat approuvées : payées avec le mois de sortie (lot 991, voir paie_fin_contrat_moteur) ;
 - salaire à l'heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés (lot 990) ;
-- sur demande, impôt de l'année régularisé en décembre ou au mois de sortie (lot 992, voir paie_ir_regularisation_moteur).
+- sur demande, impôt de l'année régularisé en décembre ou au mois de sortie (lot 992, voir paie_ir_regularisation_moteur) ;
+- salaire sous le minimum légal : signalé, sans bloquer la paie (lot 1000, voir paie_smig_moteur).
 Un salarié incomplet est écarté avec la raison ; les autres continuent.
 """
 from calendar import monthrange
@@ -29,6 +30,7 @@ from services import (paie_campagnes_service as brut_service, paie_social_calcul
                       paie_bases_fiscales_service as bases_service, paie_ir_mensuel_service as ir_service,
                       paie_bulletins_service as bulletins, personnel_absences_service as absences, personnel_pointage_service as pointage,
                       personnel_fin_contrat_service as fin_contrat, paie_ir_regularisation_service as regularisation)
+from services import paie_smig_moteur as smig, paie_temps_moteur as temps_moteur
 from services.paie_campagnes_schemas import Simulation as SimBrut
 from services.paie_social_calcul_schemas import Simulation as SimSocial, Declaration as DeclSociale
 from services.paie_bases_fiscales_schemas import Simulation as SimBases, Declaration as DeclBases
@@ -77,6 +79,16 @@ def avertissement_sortie(db, sid, e, fin):
             f"(Code du travail, art. 251 ; solde estimé : {solde['solde'] + ' jour(s)' if solde else 'non renseigné'}). Préparez-les dans la fiche du salarié avant de calculer la paie.")
 
 
+def salaire_minimum(db, sid, debut, ligne):
+    """Contrôle du SMIG ou du SMAG sur une ligne de brut ; None s'il n'y a rien à signaler."""
+    if not ligne or ligne['anomalies'] or not ligne.get('presence'):
+        return None
+    societe = (pointage.reglage_au(db, sid, debut) if pointage.installee(db) else None) or temps_moteur.DEFAUT
+    contrat = ligne['sources']['contrat'] or {}
+    return smig.controler(debut, ligne['presence'], ligne['gains'], pointage.reglage_de(db, sid, ligne['employe_id'], debut, societe),
+                          temps_moteur.heures_journee(societe), contrat.get('type_contrat') or '')
+
+
 def regime_unique(db, sid, demande):
     regimes = list(db.scalars(text("SELECT DISTINCT b.regime FROM paie_branches_sociales b JOIN paie_branche_sociale_versions v "
                                    "ON v.branche_id=b.id AND v.societe_id=b.societe_id AND v.statut='APPROUVEE' WHERE b.societe_id=:s ORDER BY 1"), {'s': sid}))
@@ -108,16 +120,20 @@ def calculer_mois(db, user, data):
     if not tous:
         raise HTTPException(409, 'Aucun salarié actif pour ce mois.')
     rapport = {e['employe_id']: {'employe_id': e['employe_id'], 'nom': e['nom'], 'statut': 'en_cours', 'raison': None, 'bulletin_id': None, 'net_a_payer': None, 'jours_payes': None,
-                                   'elements': [], 'avertissement': avertissement(db, sid, e, debut, fin)}
+                                   'elements': [], 'salaire_minimum': None, 'avertissement': avertissement(db, sid, e, debut, fin)}
                for e in tous}
 
     def ecarter(eid, raison):
         rapport[eid].update(statut='bloque', raison=raison)
 
-    deja = {r['employe_id']: r for r in db.execute(text("SELECT employe_id,id,net_a_payer FROM paie_bulletins WHERE societe_id=:s AND periode=:p AND statut='VALIDE'"),
+    deja = {r['employe_id']: r for r in db.execute(text("SELECT employe_id,id,net_a_payer,contenu#>>'{sources,brut,id}' AS brut_id FROM paie_bulletins WHERE societe_id=:s AND periode=:p AND statut='VALIDE'"),
                                                    {'s': sid, 'p': debut}).mappings()}
+    bruts = {}
     for eid, b in deja.items():
         if eid in rapport:
+            if b['brut_id'] not in bruts:
+                bruts[b['brut_id']] = {x['employe_id']: x for x in brut_service.lire(db, user, int(b['brut_id']))['contenu']['employes']}
+            rapport[eid]['salaire_minimum'] = salaire_minimum(db, sid, debut, bruts[b['brut_id']].get(eid))
             rapport[eid].update(statut='deja_etabli', bulletin_id=b['id'], net_a_payer=format(b['net_a_payer'], '.2f'))
     a_calculer = [e['employe_id'] for e in tous if e['employe_id'] not in deja]
     motif = f'{REFERENCE} — {debut:%m/%Y}'
@@ -135,6 +151,7 @@ def calculer_mois(db, user, data):
     if a_calculer:
         lignes_brut = {x['employe_id']: x for x in gross['contenu']['employes']}
         for eid, x in lignes_brut.items():
+            rapport[eid]['salaire_minimum'] = salaire_minimum(db, sid, debut, x)
             rapport[eid]['jours_payes'] = x['presence']['jours_payes']
             if 'lignes' in x['presence']:
                 rapport[eid]['temps_paye'] = x['presence']['lignes']
@@ -216,6 +233,7 @@ def calculer_mois(db, user, data):
     return {'periode': debut.isoformat(), 'regime': regime, 'salaries': lignes,
             'etablis': sum(r['statut'] == 'etabli' for r in lignes), 'deja_etablis': sum(r['statut'] == 'deja_etabli' for r in lignes),
             'bloques': sum(r['statut'] == 'bloque' for r in lignes),
+            'sous_minimum': sum((r['salaire_minimum'] or {}).get('etat') == 'SOUS_MINIMUM' for r in lignes),
             'hypotheses': {'base_soumise': '100 % du salaire de base (primes selon leur rubrique)',
                            'frais_professionnels': f'CGI 2026 art. 59-I-A, plafond mensuel {PLAFOND_MENSUEL} DH',
                            'personnes_a_charge': 'fiche du salarié', 'fin_contrat': 'indemnités approuvées, payées avec le mois de sortie', 'mois_incomplet': 'entrée, sortie et absences non payées au 26e',

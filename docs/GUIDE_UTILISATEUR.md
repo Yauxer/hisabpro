@@ -324,6 +324,8 @@ Choisissez le mois. La page affiche les étapes dans l'ordre, chacune avec son �
 - **heures supplémentaires et prime d'ancienneté** : ajoutées au salaire et soumises à 100 % à la CNSS, à l'AMO et à l'IR. Une heure vaut le salaire de base mensuel × 12 / 2 288. La prime se calcule sur le salaire de base payé et les heures supplémentaires ; les autres primes n'y sont pas ajoutées : vérifiez si elles doivent l'être (articles 202 et 353) ;
 - **salaire à l'heure ou à la journée** : le temps du pointage approuvé, les jours fériés et les congés payés, au taux du contrat. À l'heure, les heures supplémentaires ajoutent seulement leur majoration, car l'heure est déjà payée. L'impôt suit le barème, comme pour le personnel permanent : une personne qui ne fait pas partie du personnel permanent relève d'une retenue de 30 % (CGI, article 73-II-G), que HisabPro ne calcule pas ici.
 
+**Salaire minimum légal** : HisabPro signale en rouge un salaire trop bas, avec le montant qui manque, sans bloquer le bulletin. Minimum en 2026 : 17,92 DH l'heure (environ 3 416,75 DH par mois à temps complet) ; dans l'agriculture, 97,44 DH la journée depuis avril (93 DH avant). L'activité agricole se coche dans **Personnel → Pointage**. Les heures supplémentaires et la prime d'ancienneté ne comptent pas dans ce contrôle. Si le minimum n'est atteint qu'avec les primes du mois, un message vous demande de les vérifier. Pour corriger, proposez une nouvelle rémunération dans la fiche du salarié.
+
 Le résultat s'affiche salarié par salarié. Un salarié incomplet est écarté avec la raison exacte (par exemple « Personnes à charge non renseignées »), sans bloquer les autres. Relancer le calcul ne refait pas un bulletin déjà établi.
 
 ### 5.3 Personnel

@@ -103,7 +103,8 @@ Hypothèses :
 • entrée, sortie ou absence non payée dans le mois : 1/26 du salaire de base retiré par jour manquant (au-delà de 13 jours manquants, seuls les jours travaillés sont payés). Le plafond CNSS et le barème IR mensuels ne sont pas réduits ;
 • salaire à l’heure ou à la journée : temps du pointage approuvé, jours fériés et congés payés ;
 • heures supplémentaires approuvées et prime d’ancienneté (onglet Pointage) : ajoutées au salaire, soumises à 100 % à la CNSS, à l’AMO et à l’IR. La prime se calcule sur le salaire de base payé et les heures supplémentaires, sans les autres primes ;
-• indemnités de fin de contrat approuvées (fiche du salarié) : ajoutées au bulletin du mois de sortie.${aRegulariser && regulariser ? '\n• impôt de l’année recalculé sur tous les mois : la différence est ajoutée ou retirée de l’impôt de ce bulletin.' : ''}
+• indemnités de fin de contrat approuvées (fiche du salarié) : ajoutées au bulletin du mois de sortie ;
+• salaire sous le minimum légal (SMIG, ou SMAG dans l’agriculture) : signalé dans le résultat, sans bloquer le bulletin.${aRegulariser && regulariser ? '\n• impôt de l’année recalculé sur tous les mois : la différence est ajoutée ou retirée de l’impôt de ce bulletin.' : ''}
 
 Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
     setCalcul({ occupe: true, resultat: null, erreur: '' })
@@ -111,6 +112,7 @@ Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
       const r = await paieBulletinsAPI.calculerMois({ periode: mois + '-01', hypotheses_confirmees: true, regulariser_ir: aRegulariser && regulariser })
       setCalcul({ occupe: false, resultat: r, erreur: '' }); setRevision(v => v + 1)
       if (r.etablis) notifier.succes(`${pluriel(r.etablis, 'bulletin établi', 'bulletins établis')} pour ${moisLibelle(mois)}.`)
+      if (r.sous_minimum) notifier.erreur(`${pluriel(r.sous_minimum, 'salaire', 'salaires')} sous le minimum légal : voir le détail.`)
       if (r.bloques) notifier.erreur(`${pluriel(r.bloques, 'salarié', 'salariés')} à compléter : voir le détail.`)
     } catch (e) { setCalcul({ occupe: false, resultat: null, erreur: e.message }) }
   }
@@ -139,10 +141,10 @@ Les bulletins sont établis ; vous pourrez les annuler et les refaire.`)) return
       </div>
       <Erreur message={etat.erreur || calcul.erreur} />
       {calcul.resultat && <section className={s.carte} aria-label="Résultat du calcul du mois"><h2>Paie de {moisLibelle(calcul.resultat.periode)} · régime {calcul.resultat.regime}</h2>
-        <p className={s.discret}>Bulletins établis : {calcul.resultat.etablis} · déjà établis : {calcul.resultat.deja_etablis} · à compléter : {calcul.resultat.bloques}</p>
+        <p className={s.discret}>Bulletins établis : {calcul.resultat.etablis} · déjà établis : {calcul.resultat.deja_etablis} · à compléter : {calcul.resultat.bloques}{calcul.resultat.sous_minimum ? ` · sous le minimum légal : ${calcul.resultat.sous_minimum}` : ''}</p>
         <div className={s.tableau}><table aria-label="Bulletins du mois"><thead><tr><th>Salarié</th><th>Résultat</th><th>Temps payé</th><th>Net à payer</th></tr></thead><tbody>
           {calcul.resultat.salaries.map(x => <tr key={x.employe_id}><td>{x.nom}</td>
-            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}{x.elements?.map(g => <small key={g.libelle}>{g.libelle} · {mad(g.montant)}</small>)}{x.avertissement && <small>{x.avertissement}</small>}</td>
+            <td>{x.statut === 'bloque' ? <span style={{ color: 'var(--red)' }}>À compléter : {x.raison}</span> : x.statut === 'etabli' ? 'Bulletin établi' : 'Déjà établi'}{x.elements?.map(g => <small key={g.libelle}>{g.libelle} · {mad(g.montant)}</small>)}{x.salaire_minimum && <small style={{ color: x.salaire_minimum.etat === 'SOUS_MINIMUM' ? 'var(--red)' : 'var(--amber)' }}>{x.salaire_minimum.message}</small>}{x.avertissement && <small>{x.avertissement}</small>}</td>
             <td>{x.temps_paye ? x.temps_paye.map(g => <small key={g.libelle}>{g.libelle}</small>) : x.jours_payes ? `${x.jours_payes.replace('.', ',')}/26` : '—'}</td>
             <td>{x.net_a_payer ? <strong>{mad(x.net_a_payer)}</strong> : '—'}</td></tr>)}
         </tbody></table></div>

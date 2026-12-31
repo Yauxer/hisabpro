@@ -40001,3 +40001,51 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD
 
 <!-- CODEX_STEP {"id": "LF-999", "objectif": "Liasse : tableaux 19 (locations et baux) et 18 (intérêts des emprunts), saisie manuelle, écran, PDF, Excel", "fichiers": ["hisabpro-backend/141_liasse_locations_emprunts.sql", "hisabpro-backend/services/liasse_contrats_service.py", "src/components/LiasseContrats.jsx"], "fait": "Tableau des locations et état des intérêts des emprunts hors banque : migration 141, saisie, reprise N-1, verrou, écran, PDF, Excel, contrôles en alerte, documentation", "tests": "Exécutés ici : calculs et voisins 577 réussis, 1 erreur de préparation déjà connue (test_patch128 02_002), test_patch05a sans test collecté ; bases isolées 16 réussis ; build Vite OK. Non exécutés : import de balances, restauration, permissions postgres", "limites": "Imprimé officiel DGI non obtenu ; déductibilité des intérêts non contrôlée ici ; export XML bloqué", "zip": "HisabPro_999_Locations_Emprunts.zip", "prochaine": "Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD", "statut": "termine", "date_utc": "2026-12-28T23:58:03+00:00"} -->
+
+## Journal actif — LF-999-VERIF — en_cours — 2026-12-29T00:47:03+00:00
+
+- Objectif : Exécuter les tests non relancés à la livraison du lot 999
+- Fichiers : CODEX_PROGRESS.md
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Consigner le résultat
+
+<!-- CODEX_STEP {"id": "LF-999-VERIF", "objectif": "Exécuter les tests non relancés à la livraison du lot 999", "fichiers": ["CODEX_PROGRESS.md"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Consigner le résultat", "statut": "en_cours", "date_utc": "2026-12-29T00:47:03+00:00"} -->
+
+## Journal actif — LF-999-VERIF — termine — 2026-12-29T00:47:04+00:00
+
+- Objectif : Exécuter les tests non relancés à la livraison du lot 999
+- Fichiers : CODEX_PROGRESS.md
+- Accompli / point exact : Tests complémentaires du lot 999, aucun changement de code
+- Tests et preuves : Exécutés ici : import de balances, restauration (sélection), permissions, registre des migrations : 46 fichiers, 905 réussis, 0 échec, bases isolées
+- PostgreSQL réel / navigateur / limites : Autres restaurations non relancées ; imprimé officiel DGI non obtenu ; export XML bloqué
+- ZIP : HisabPro_999_Locations_Emprunts.zip
+- Prochaine action : Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD
+
+<!-- CODEX_STEP {"id": "LF-999-VERIF", "objectif": "Exécuter les tests non relancés à la livraison du lot 999", "fichiers": ["CODEX_PROGRESS.md"], "fait": "Tests complémentaires du lot 999, aucun changement de code", "tests": "Exécutés ici : import de balances, restauration (sélection), permissions, registre des migrations : 46 fichiers, 905 réussis, 0 échec, bases isolées", "limites": "Autres restaurations non relancées ; imprimé officiel DGI non obtenu ; export XML bloqué", "zip": "HisabPro_999_Locations_Emprunts.zip", "prochaine": "Étape 7 : codes DGI et XML, après obtention des annexes officielles et XSD", "statut": "termine", "date_utc": "2026-12-29T00:47:04+00:00"} -->
+
+## Journal actif — LF-1000-SMIG — en_cours — 2026-12-31T21:25:47+00:00
+
+- Objectif : Paie : contrôle du salaire minimum légal (SMIG, SMAG)
+- Fichiers : hisabpro-backend/services/paie_mois_service.py
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Relever l'existant et vérifier les montants officiels
+
+<!-- CODEX_STEP {"id": "LF-1000-SMIG", "objectif": "Paie : contrôle du salaire minimum légal (SMIG, SMAG)", "fichiers": ["hisabpro-backend/services/paie_mois_service.py"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Relever l'existant et vérifier les montants officiels", "statut": "en_cours", "date_utc": "2026-12-31T21:25:47+00:00"} -->
+
+## Journal actif — LF-1000-SMIG — termine — 2026-12-31T21:45:10+00:00
+
+- Objectif : Paie : contrôle du salaire minimum légal (SMIG, SMAG)
+- Fichiers : hisabpro-backend/services/paie_mois_service.py
+- Accompli / point exact : Contrôle du SMIG et du SMAG dans la paie du mois, en alerte non bloquante ; montants lus dans les décrets 2.25.983 et 2.24.1122 ; guides à jour
+- Tests et preuves : 586 tests de calcul et isolés (dont 34 nouveaux) + 18 tests navigateur (dont 2 nouveaux) réussis ; build OK
+- PostgreSQL réel / navigateur / limites : Avantages en nature non saisis ; stages et ANAPEC non traités ; conventions 190,67 h et 26 jours à confirmer par le cabinet ; aucun test sur la base réelle
+- ZIP : HisabPro_1000_Salaire_Minimum.zip
+- Prochaine action : Test de restauration de liasse_contrats_saisies, ou options de paie restantes, au choix de l'utilisateur
+
+<!-- CODEX_STEP {"id": "LF-1000-SMIG", "objectif": "Paie : contrôle du salaire minimum légal (SMIG, SMAG)", "fichiers": ["hisabpro-backend/services/paie_mois_service.py"], "fait": "Contrôle du SMIG et du SMAG dans la paie du mois, en alerte non bloquante ; montants lus dans les décrets 2.25.983 et 2.24.1122 ; guides à jour", "tests": "586 tests de calcul et isolés (dont 34 nouveaux) + 18 tests navigateur (dont 2 nouveaux) réussis ; build OK", "limites": "Avantages en nature non saisis ; stages et ANAPEC non traités ; conventions 190,67 h et 26 jours à confirmer par le cabinet ; aucun test sur la base réelle", "zip": "HisabPro_1000_Salaire_Minimum.zip", "prochaine": "Test de restauration de liasse_contrats_saisies, ou options de paie restantes, au choix de l'utilisateur", "statut": "termine", "date_utc": "2026-12-31T21:45:10+00:00"} -->
