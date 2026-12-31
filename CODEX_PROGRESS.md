@@ -40073,3 +40073,27 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Options de paie restantes (tâche ou pièce, quinzaine, 30 % non permanents) au choix de l'utilisateur ; codes DGI et XML bloqués sans annexes officielles
 
 <!-- CODEX_STEP {"id": "LF-1001-RESTAURATION", "objectif": "Prouver que les locations et emprunts saisis (liasse_contrats_saisies, migration 141) survivent à une sauvegarde puis une restauration", "fichiers": ["Test/"], "fait": "Test de sauvegarde et restauration de liasse_contrats_saisies (liasse finalisée, ouverte, Néant ; avec et sans droits) ; note d'exploitation", "tests": "31 tests réussis : 3 nouveaux, 28 voisins (liasse 999, archive, restauration annuelle 959)", "limites": "Données fictives ; restauration non essayée sur la base réelle ni sur l'hébergement ; sans --inclure-droits les droits du rôle hisabpro sont à remettre", "zip": "HisabPro_1001_Test_Restauration_Liasse.zip", "prochaine": "Options de paie restantes (tâche ou pièce, quinzaine, 30 % non permanents) au choix de l'utilisateur ; codes DGI et XML bloqués sans annexes officielles", "statut": "termine", "date_utc": "2026-12-31T21:56:31+00:00"} -->
+
+## Journal actif — LF-1002-RETENUE30 — en_cours — 2026-12-31T22:25:19+00:00
+
+- Objectif : Vérifier si la retenue de 30 % (CGI art. 73-II-G, personnel non permanent) est pertinente dans la paie, puis la mettre en place si oui
+- Fichiers : hisabpro-backend/services/, src/pages/, Test/, docs/
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Relire CGI 2026 art. 58, 73, 156 et la note circulaire DGI sur le personnel non permanent
+
+<!-- CODEX_STEP {"id": "LF-1002-RETENUE30", "objectif": "Vérifier si la retenue de 30 % (CGI art. 73-II-G, personnel non permanent) est pertinente dans la paie, puis la mettre en place si oui", "fichiers": ["hisabpro-backend/services/, src/pages/, Test/, docs/"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Relire CGI 2026 art. 58, 73, 156 et la note circulaire DGI sur le personnel non permanent", "statut": "en_cours", "date_utc": "2026-12-31T22:25:19+00:00"} -->
+
+## Journal actif — LF-1002-RETENUE30 — termine — 2026-12-31T22:30:03+00:00
+
+- Objectif : Vérifier si la retenue de 30 % (CGI art. 73-II-G, personnel non permanent) est pertinente dans la paie, puis la mettre en place si oui
+- Fichiers : hisabpro-backend/services/, src/pages/, Test/, docs/
+- Accompli / point exact : Retenue de 30 % écartée après lecture du CGI 2026 (art. 58-II-C, 73-II-G) et de la note DGI 717 p. 358 : elle ne vise pas les salariés, même occasionnels ; avertissement trompeur corrigé ; guides à jour
+- Tests et preuves : 87 tests de paie voisins réussis, dont 4 dans le navigateur
+- PostgreSQL réel / navigateur / limites : Note 717 de 2011, lue sur copie ; jetons de présence, intervenants non salariés, vacataires et médecins non traités par la paie
+- ZIP : HisabPro_1002_Message_Retenue_30.zip
+- Prochaine action : Recette par l'utilisateur et le partenaire ; codes DGI et XML bloqués sans annexes officielles
+
+<!-- CODEX_STEP {"id": "LF-1002-RETENUE30", "objectif": "Vérifier si la retenue de 30 % (CGI art. 73-II-G, personnel non permanent) est pertinente dans la paie, puis la mettre en place si oui", "fichiers": ["hisabpro-backend/services/, src/pages/, Test/, docs/"], "fait": "Retenue de 30 % écartée après lecture du CGI 2026 (art. 58-II-C, 73-II-G) et de la note DGI 717 p. 358 : elle ne vise pas les salariés, même occasionnels ; avertissement trompeur corrigé ; guides à jour", "tests": "87 tests de paie voisins réussis, dont 4 dans le navigateur", "limites": "Note 717 de 2011, lue sur copie ; jetons de présence, intervenants non salariés, vacataires et médecins non traités par la paie", "zip": "HisabPro_1002_Message_Retenue_30.zip", "prochaine": "Recette par l'utilisateur et le partenaire ; codes DGI et XML bloqués sans annexes officielles", "statut": "termine", "date_utc": "2026-12-31T22:30:03+00:00"} -->

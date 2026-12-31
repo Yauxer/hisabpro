@@ -479,6 +479,12 @@ def base_du_mois(db, sid, d, periode, remuneration, temps):
     return moteur.base_au_temps(mode, remuneration['montant'], t['quantites'], temps['reglage']), None
 
 
+# Lot 1002 : CGI 2026, art. 58-II-C et 73-II-G ; note circulaire DGI n° 717 (2011), p. 358 : la main-d'œuvre occasionnelle, temporaire
+# ou saisonnière fait partie du personnel salarié, donc relève du barème. Aucune retenue de 30 % sur un bulletin de paie ordinaire.
+IMPOT_AU_TEMPS = ("Impôt calculé au barème, comme pour tout salarié, même occasionnel ou saisonnier. La retenue de 30 % concerne d'autres personnes, "
+                  "par exemple un intervenant non salarié ou un enseignant vacataire (CGI, art. 58-II-C et 73-II-G).")
+
+
 def avertissements(db, sid, e, periode):
     """Points à signaler avec le bulletin, sans bloquer la paie."""
     t = du_mois(db, sid, e, periode)
@@ -489,7 +495,7 @@ def avertissements(db, sid, e, periode):
     if mode in ('horaire', 'journaliere'):
         if t['feuille'] and durees_installees(db):
             r += temps_a_payer(db, sid, e, periode, mode, t['feuille'], t['reglage'])['notes']
-        r.append("Impôt calculé au barème, comme pour le personnel permanent. Pour une personne hors du personnel permanent, la retenue est de 30 % (CGI, art. 73-II-G) : ce bulletin ne convient pas.")
+        r.append(IMPOT_AU_TEMPS)
     a = t['anciennete']
     if a['regle'] is None and a['taux_legal']:
         r.append(f"{a['annees']} ans d'ancienneté : prime de {a['taux_legal']} % non calculée (Code du travail, art. 350). Faites votre choix dans Personnel, onglet Pointage.")

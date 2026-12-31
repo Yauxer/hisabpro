@@ -76,7 +76,7 @@ def test_990_temps_partiel_a_l_heure(application, largeur):
                 page.get_by_role('button', name='Calculer la paie du mois', exact=True).click()
                 resultat = page.get_by_role('region', name='Résultat du calcul du mois')
                 expect(resultat).to_contain_text('Bulletins établis : 1', timeout=60000)
-                expect(resultat).to_contain_text('Heures travaillées : 98 h × 40,00 DH'); expect(resultat).to_contain_text('art. 73-II-G')
+                expect(resultat).to_contain_text('Heures travaillées : 98 h × 40,00 DH'); expect(resultat).to_contain_text('même occasionnel ou saisonnier'); expect(resultat).not_to_contain_text('ce bulletin ne convient pas')
                 assert 'salaire à l’heure ou à la journée' in dialogues[-1]
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+1')
                 page.screenshot(path=str(PREUVES / f'paie990_{largeur}.png'), full_page=True)
