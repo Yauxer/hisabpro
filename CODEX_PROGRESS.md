@@ -40049,3 +40049,27 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Test de restauration de liasse_contrats_saisies, ou options de paie restantes, au choix de l'utilisateur
 
 <!-- CODEX_STEP {"id": "LF-1000-SMIG", "objectif": "Paie : contrôle du salaire minimum légal (SMIG, SMAG)", "fichiers": ["hisabpro-backend/services/paie_mois_service.py"], "fait": "Contrôle du SMIG et du SMAG dans la paie du mois, en alerte non bloquante ; montants lus dans les décrets 2.25.983 et 2.24.1122 ; guides à jour", "tests": "586 tests de calcul et isolés (dont 34 nouveaux) + 18 tests navigateur (dont 2 nouveaux) réussis ; build OK", "limites": "Avantages en nature non saisis ; stages et ANAPEC non traités ; conventions 190,67 h et 26 jours à confirmer par le cabinet ; aucun test sur la base réelle", "zip": "HisabPro_1000_Salaire_Minimum.zip", "prochaine": "Test de restauration de liasse_contrats_saisies, ou options de paie restantes, au choix de l'utilisateur", "statut": "termine", "date_utc": "2026-12-31T21:45:10+00:00"} -->
+
+## Journal actif — LF-1001-RESTAURATION — en_cours — 2026-12-31T21:45:52+00:00
+
+- Objectif : Prouver que les locations et emprunts saisis (liasse_contrats_saisies, migration 141) survivent à une sauvegarde puis une restauration
+- Fichiers : Test/
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Lire les tests de restauration existants et la procédure de sauvegarde
+
+<!-- CODEX_STEP {"id": "LF-1001-RESTAURATION", "objectif": "Prouver que les locations et emprunts saisis (liasse_contrats_saisies, migration 141) survivent à une sauvegarde puis une restauration", "fichiers": ["Test/"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Lire les tests de restauration existants et la procédure de sauvegarde", "statut": "en_cours", "date_utc": "2026-12-31T21:45:52+00:00"} -->
+
+## Journal actif — LF-1001-RESTAURATION — termine — 2026-12-31T21:56:31+00:00
+
+- Objectif : Prouver que les locations et emprunts saisis (liasse_contrats_saisies, migration 141) survivent à une sauvegarde puis une restauration
+- Fichiers : Test/
+- Accompli / point exact : Test de sauvegarde et restauration de liasse_contrats_saisies (liasse finalisée, ouverte, Néant ; avec et sans droits) ; note d'exploitation
+- Tests et preuves : 31 tests réussis : 3 nouveaux, 28 voisins (liasse 999, archive, restauration annuelle 959)
+- PostgreSQL réel / navigateur / limites : Données fictives ; restauration non essayée sur la base réelle ni sur l'hébergement ; sans --inclure-droits les droits du rôle hisabpro sont à remettre
+- ZIP : HisabPro_1001_Test_Restauration_Liasse.zip
+- Prochaine action : Options de paie restantes (tâche ou pièce, quinzaine, 30 % non permanents) au choix de l'utilisateur ; codes DGI et XML bloqués sans annexes officielles
+
+<!-- CODEX_STEP {"id": "LF-1001-RESTAURATION", "objectif": "Prouver que les locations et emprunts saisis (liasse_contrats_saisies, migration 141) survivent à une sauvegarde puis une restauration", "fichiers": ["Test/"], "fait": "Test de sauvegarde et restauration de liasse_contrats_saisies (liasse finalisée, ouverte, Néant ; avec et sans droits) ; note d'exploitation", "tests": "31 tests réussis : 3 nouveaux, 28 voisins (liasse 999, archive, restauration annuelle 959)", "limites": "Données fictives ; restauration non essayée sur la base réelle ni sur l'hébergement ; sans --inclure-droits les droits du rôle hisabpro sont à remettre", "zip": "HisabPro_1001_Test_Restauration_Liasse.zip", "prochaine": "Options de paie restantes (tâche ou pièce, quinzaine, 30 % non permanents) au choix de l'utilisateur ; codes DGI et XML bloqués sans annexes officielles", "statut": "termine", "date_utc": "2026-12-31T21:56:31+00:00"} -->
