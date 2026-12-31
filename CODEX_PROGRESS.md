@@ -40097,3 +40097,27 @@ ZIP différentiel : `HisabPro_Session_20261018_Commerce_GRH_530_551.zip` ; conte
 - Prochaine action : Recette par l'utilisateur et le partenaire ; codes DGI et XML bloqués sans annexes officielles
 
 <!-- CODEX_STEP {"id": "LF-1002-RETENUE30", "objectif": "Vérifier si la retenue de 30 % (CGI art. 73-II-G, personnel non permanent) est pertinente dans la paie, puis la mettre en place si oui", "fichiers": ["hisabpro-backend/services/, src/pages/, Test/, docs/"], "fait": "Retenue de 30 % écartée après lecture du CGI 2026 (art. 58-II-C, 73-II-G) et de la note DGI 717 p. 358 : elle ne vise pas les salariés, même occasionnels ; avertissement trompeur corrigé ; guides à jour", "tests": "87 tests de paie voisins réussis, dont 4 dans le navigateur", "limites": "Note 717 de 2011, lue sur copie ; jetons de présence, intervenants non salariés, vacataires et médecins non traités par la paie", "zip": "HisabPro_1002_Message_Retenue_30.zip", "prochaine": "Recette par l'utilisateur et le partenaire ; codes DGI et XML bloqués sans annexes officielles", "statut": "termine", "date_utc": "2026-12-31T22:30:03+00:00"} -->
+
+## Journal actif — LF-1003-EN-LIGNE — en_cours — 2026-12-31T22:53:02+00:00
+
+- Objectif : Vérifier que la version en ligne (GitHub Pages + Render) est complète, migrations comprises
+- Fichiers : hisabpro-backend/main.py, Test/, docs/EXPLOITATION_HISABPRO.md
+- Accompli / point exact : Analyse initiale ; modifications à effectuer.
+- Tests et preuves : Non exécutés pour cette étape.
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Ajouter le nombre de migrations en attente à /api/health/reveil, pousser, relire en ligne
+
+<!-- CODEX_STEP {"id": "LF-1003-EN-LIGNE", "objectif": "Vérifier que la version en ligne (GitHub Pages + Render) est complète, migrations comprises", "fichiers": ["hisabpro-backend/main.py, Test/, docs/EXPLOITATION_HISABPRO.md"], "fait": "Analyse initiale ; modifications à effectuer.", "tests": "Non exécutés pour cette étape.", "limites": "À préciser.", "zip": null, "prochaine": "Ajouter le nombre de migrations en attente à /api/health/reveil, pousser, relire en ligne", "statut": "en_cours", "date_utc": "2026-12-31T22:53:02+00:00"} -->
+
+## Journal actif — LF-1003-EN-LIGNE — en_cours — 2026-12-31T22:55:11+00:00
+
+- Objectif : Vérifier que la version en ligne (GitHub Pages + Render) est complète, migrations comprises
+- Fichiers : hisabpro-backend/main.py, Test/, docs/EXPLOITATION_HISABPRO.md
+- Accompli / point exact : Contrôle migrations_en_attente ajouté à /api/health/reveil ; GitHub Pages à jour ; serveur Render : 508 routes identiques au code local
+- Tests et preuves : 5 tests réussis (nouveau 1003, réveil 982, registre 957)
+- PostgreSQL réel / navigateur / limites : À préciser.
+- ZIP : Non livré
+- Prochaine action : Pousser puis lire https://hisabpro-api-78v3.onrender.com/api/health/reveil
+
+<!-- CODEX_STEP {"id": "LF-1003-EN-LIGNE", "objectif": "Vérifier que la version en ligne (GitHub Pages + Render) est complète, migrations comprises", "fichiers": ["hisabpro-backend/main.py, Test/, docs/EXPLOITATION_HISABPRO.md"], "fait": "Contrôle migrations_en_attente ajouté à /api/health/reveil ; GitHub Pages à jour ; serveur Render : 508 routes identiques au code local", "tests": "5 tests réussis (nouveau 1003, réveil 982, registre 957)", "limites": "À préciser.", "zip": null, "prochaine": "Pousser puis lire https://hisabpro-api-78v3.onrender.com/api/health/reveil", "statut": "en_cours", "date_utc": "2026-12-31T22:55:11+00:00"} -->

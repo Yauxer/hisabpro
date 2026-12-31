@@ -15,7 +15,7 @@ from test_e2e_facturation_isole import application  # noqa: F401
 
 def test_982_reveil_api_et_base(application):
     r = httpx.get(application["api_url"] + "/api/health/reveil")
-    assert r.status_code == 200 and r.json() == {"status": "ok", "base": "ok"}, r.text
+    assert r.status_code == 200 and r.json() == {"status": "ok", "base": "ok", "migrations_en_attente": None}, r.text      # base de test sans registre
 
 
 def test_982_message_pendant_le_reveil_puis_connexion(application):

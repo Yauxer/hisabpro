@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.exceptions import RequestValidationError
 from services.api_validation_service import erreur_validation_json
+from services.migrations_etat_service import en_attente
 import os
 import uuid
 from sqlalchemy import text
@@ -166,7 +167,8 @@ def health_reveil():
             connexion.execute(text("SELECT 1"))
     except Exception:
         return JSONResponse(status_code=503, content={"status": "ok", "base": "indisponible"})
-    return {"status": "ok", "base": "ok"}
+    # Lot 1003 : [] = base à jour ; null = registre des migrations absent.
+    return {"status": "ok", "base": "ok", "migrations_en_attente": en_attente(engine)}
 
 if __name__ == "__main__":
     import uvicorn
